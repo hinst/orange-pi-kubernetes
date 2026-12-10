@@ -43,8 +43,6 @@ spec:
               value: "1000"
             - name: GROUP_ID
               value: "1000"
-            - name: TRUSTED_HOSTS
-              value: ^(localhost|127\.0\.0\.1|192\.168\.178\.29)$
             # Change to your real email address
             - name: ADMINMAIL
               value: admin@example.com

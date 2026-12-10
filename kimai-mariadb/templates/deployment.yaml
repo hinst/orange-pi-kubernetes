@@ -23,7 +23,7 @@ spec:
             claimName: kimai-mariadb
       containers:
         - name: kimai-mariadb
-          image: mariadb:11.8.3
+          image: mariadb:11.8
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

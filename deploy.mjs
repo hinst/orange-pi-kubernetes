@@ -55,14 +55,33 @@ function exec(command, args = [], cwd = repoRoot) {
 
 +function deployKubernetes() {
 	exec('helmfile', ['apply']);
-	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=hinst-website', 'hinst-website']);
-	exec('kubectl', ['rollout', 'status', 'deployment/hinst-website', '--namespace=hinst-website', '--timeout=120s']);
-	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=default', 'adminer']);
-	exec('kubectl', ['rollout', 'status', 'deployment/adminer', '--namespace=default', '--timeout=120s']);
+
+	// Apps that connect to the databases; they are scaled down while the
+	// databases restart so that no app holds connections during the restart.
+	const databaseApps = [
+		{ namespace: 'hinst-website', name: 'hinst-website', timeout: '120s' }, // PostgreSQL
+		{ namespace: 'default', name: 'adminer', timeout: '120s' }, // database web UI
+		{ namespace: 'kimai', name: 'kimai', timeout: '180s' }, // MariaDB
+	];
+	for (const app of databaseApps)
+		exec('kubectl', ['scale', `deployment/${app.name}`, `--namespace=${app.namespace}`, '--replicas=0']);
+	for (const app of databaseApps)
+		exec('kubectl', ['wait', '--for=delete', 'pod', '-l', `app=${app.name}`, `--namespace=${app.namespace}`, '--timeout=120s']);
+
+	exec('kubectl', ['rollout', 'restart', 'deployment/postgre-sql', '--namespace=default']);
+	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=180s']);
+	exec('kubectl', ['rollout', 'restart', 'deployment/kimai-mariadb', '--namespace=kimai']);
+	exec('kubectl', ['rollout', 'status', 'deployment/kimai-mariadb', '--namespace=kimai', '--timeout=180s']);
+
+	// Bring the apps back up; fresh pods pick up the newly pushed images
+	// (equivalent to rollout restart, since the pods were scaled to zero)
+	for (const app of databaseApps)
+		exec('kubectl', ['scale', `deployment/${app.name}`, `--namespace=${app.namespace}`, '--replicas=1']);
+	for (const app of databaseApps)
+		exec('kubectl', ['rollout', 'status', `deployment/${app.name}`, `--namespace=${app.namespace}`, `--timeout=${app.timeout}`]);
+
 	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=default', 'uptime-kuma']);
 	exec('kubectl', ['rollout', 'status', 'deployment/uptime-kuma', '--namespace=default', '--timeout=120s']);
-	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=kimai', 'kimai']);
-	exec('kubectl', ['rollout', 'status', 'deployment/kimai', '--namespace=kimai', '--timeout=180s']);
 }();
 
 +function deployDynamicFrontend() {

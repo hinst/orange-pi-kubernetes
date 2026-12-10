@@ -9,7 +9,7 @@ spec:
   routes:
     # ---- public routes ----
     # Bypass rate limit for hinst-website when accessed from local network
-    - match: Host(`192.168.0.23`) && PathPrefix(`/hinst-website`)
+    - match: Host(`192.168.178.29`) && PathPrefix(`/hinst-website`)
       kind: Rule
       middlewares:
         - name: compress
@@ -64,7 +64,7 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host(`192.168.0.23`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+    - match: Host(`192.168.178.29`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
       kind: Rule
       middlewares:
         - name: traefik-auth

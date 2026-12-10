@@ -61,6 +61,8 @@ function exec(command, args = [], cwd = repoRoot) {
 	exec('kubectl', ['rollout', 'status', 'deployment/adminer', '--namespace=default', '--timeout=120s']);
 	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=default', 'uptime-kuma']);
 	exec('kubectl', ['rollout', 'status', 'deployment/uptime-kuma', '--namespace=default', '--timeout=120s']);
+	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=kimai', 'kimai']);
+	exec('kubectl', ['rollout', 'status', 'deployment/kimai', '--namespace=kimai', '--timeout=180s']);
 }();
 
 +function deployDynamicFrontend() {

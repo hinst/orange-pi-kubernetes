@@ -37,3 +37,14 @@ releases:
   chart: prettier-server
   namespace: default
   installed: true
+
+- name: kimai-mariadb
+  chart: kimai-mariadb
+  namespace: kimai
+  createNamespace: true
+  installed: true
+- name: kimai
+  chart: kimai
+  namespace: kimai
+  createNamespace: true
+  installed: true

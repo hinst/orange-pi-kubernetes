@@ -1,0 +1,17 @@
+# NodePort like uptime-kuma: Kimai (Symfony) does not support running under
+# a subpath like /kimai, so it cannot go behind the web-router PathPrefix routes.
+# This also keeps it LAN-only, which is appropriate for a private time tracker.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kimai
+  labels:
+    app: kimai
+spec:
+  type: NodePort
+  ports:
+  - port: 8001
+    nodePort: 30003
+    protocol: TCP
+  selector:
+    app: kimai

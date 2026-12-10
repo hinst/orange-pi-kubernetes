@@ -1,0 +1,5 @@
+apiVersion: v2
+name: kimai
+description: Kimai self-hosted time tracker on Orange Pi
+type: application
+version: 0.1.0

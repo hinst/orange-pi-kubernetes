@@ -37,3 +37,7 @@ releases:
   chart: prettier-server
   namespace: default
   installed: true
+- name: solidtime
+  chart: solidtime
+  namespace: default
+  installed: true

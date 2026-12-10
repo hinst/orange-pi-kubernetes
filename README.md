@@ -14,6 +14,7 @@ All services are packaged as Helm charts and deployed together with [Helmfile](h
 | `web-counter` | Small visitor counter service |
 | `prettier-server` | Code formatting service (Bun.js) |
 | `uptime-kuma` | Uptime monitoring |
+| `solidtime` | Time tracking ([solidtime](https://solidtime.io), app + scheduler + queue worker, own database on the shared PostgreSQL) |
 | `adminer` | Database web UI behind basic auth |
 | `dashboard-account` | Service account for the Kubernetes Dashboard |
 
@@ -37,8 +38,8 @@ Values:
 * shared_buffers = 128 MB
 * temp_buffers = 8 MB
 * work_mem = 4 MB
-* max_connections = 10
-    * Default is 100, I set 10
-* Calculation: 128 + (8 + 4) * 10 = 248
+* max_connections = 20
+    * Default is 100, I set 20 (hinst-website + adminer + solidtime app/scheduler/queue)
+* Calculation: 128 + (8 + 4) * 20 = 368
 
-To sum it up, PostgreSQL should use up to around 250 MB of memory
+To sum it up, PostgreSQL should use up to around 400 MB of memory

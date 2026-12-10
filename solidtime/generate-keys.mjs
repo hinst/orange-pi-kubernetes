@@ -1,0 +1,35 @@
+//@ts-check
+// Generate the secret files for the solidtime chart (gitignored).
+// Equivalent to `php artisan self-host:generate-keys` from the docs:
+// https://docs.solidtime.io/self-hosting/guides/docker
+// Existing files are never overwritten. Run: node solidtime/generate-keys.mjs
+
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { existsSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const chartRoot = path.dirname(fileURLToPath(import.meta.url));
+
+/** @param {string} name @param {() => string} generate */
+function ensureFile(name, generate) {
+	const file = path.join(chartRoot, name);
+	if (existsSync(file)) {
+		console.log(`${name} exists, keeping it`);
+		return;
+	}
+	writeFileSync(file, generate());
+	console.log(`${name} generated`);
+}
+
+ensureFile('appKey.txt', () => 'base64:' + randomBytes(32).toString('base64'));
+
+ensureFile('dbPassword.txt', () => randomBytes(24).toString('hex'));
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+	modulusLength: 4096,
+	privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+	publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
+ensureFile('passportPrivateKey.txt', () => privateKey);
+ensureFile('passportPublicKey.txt', () => publicKey);

@@ -3,4 +3,8 @@
 /smart-progress-or-downloader/postgresUrl.txt
 /hinst-website/postgresUrl.txt
 /hinst-website-storage/postgresPassword.txt
+/solidtime/appKey.txt
+/solidtime/passportPrivateKey.txt
+/solidtime/passportPublicKey.txt
+/solidtime/dbPassword.txt
 /.pi-subagents

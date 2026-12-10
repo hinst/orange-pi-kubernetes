@@ -1,0 +1,5 @@
+apiVersion: v2
+name: solidtime-on-orange-pi
+description: Solidtime time tracking on Orange Pi (https://docs.solidtime.io/self-hosting/guides/docker)
+type: application
+version: 0.1.0

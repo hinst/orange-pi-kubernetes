@@ -1,0 +1,144 @@
+# Three container modes of the same image, like the docker-compose example:
+# app (HTTP server), scheduler (cron-like tasks), queue (async jobs).
+{{- $image := .Values.image }}
+{{- $resources := .Values.resources }}
+{{- range $name, $mode := dict "app" "http" "scheduler" "scheduler" "queue" "worker" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: solidtime-{{ $name }}
+  labels:
+    app: solidtime-{{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: solidtime-{{ $name }}
+  minReadySeconds: 1
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: solidtime-{{ $name }}
+      annotations:
+        # Restart pods when the Octane supervisord override changes
+        checksum/octane-config: {{ include (print $.Template.BasePath "/configmap-octane.yaml") $ | sha256sum }}
+    spec:
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: solidtime-storage
+        {{- if eq $name "app" }}
+        - name: octane-supervisord
+          configMap:
+            name: solidtime-octane
+        {{- end }}
+      initContainers:
+        # Prepare the hostPath storage directory: create it writable for
+        # uid 1000 and seed it with the skeleton from the image (Kubernetes,
+        # unlike Docker, does not copy image content into empty volumes).
+        - name: storage-init
+          image: {{ $image }}
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+          command:
+            - sh
+            - -c
+            - |
+              if [ ! -d /storage-init/framework ]; then
+                cp -a /var/www/html/storage/. /storage-init/
+              fi
+              chown -R 1000:1000 /storage-init
+          volumeMounts:
+            - name: storage
+              mountPath: /storage-init
+      containers:
+        - name: solidtime
+          image: {{ $image }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          envFrom:
+            - secretRef:
+                name: solidtime
+          env:
+            - name: CONTAINER_MODE
+              value: {{ $mode | quote }}
+            {{- if eq $name "app" }}
+            # Single app container: run migrations on startup
+            - name: AUTO_DB_MIGRATE
+              value: "true"
+            # More frequent Go GC (default 100): keeps the Caddy/FrankenPHP
+            # Go heap small on the memory-constrained board, at some CPU cost
+            - name: GOGC
+              value: "20"
+            {{- end }}
+            {{- if eq $name "queue" }}
+            - name: WORKER_COMMAND
+              value: "php /var/www/html/artisan queue:work"
+            {{- end }}
+          {{- if eq $name "app" }}
+          ports:
+            - containerPort: 8000
+          {{- end }}
+          volumeMounts:
+            - name: storage
+              mountPath: /var/www/html/storage
+            {{- if eq $name "app" }}
+            # Pin FrankenPHP to 1 worker (see configmap-octane.yaml)
+            - name: octane-supervisord
+              mountPath: /etc/supervisor/conf.d/supervisord.frankenphp.conf
+              subPath: supervisord.frankenphp.conf
+              readOnly: true
+            {{- end }}
+          {{- if eq $name "app" }}
+          startupProbe:
+            httpGet:
+              path: /health-check/up
+              port: 8000
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health-check/up
+              port: 8000
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health-check/up
+              port: 8000
+            periodSeconds: 30
+            timeoutSeconds: 5
+          {{- else }}
+          startupProbe:
+            exec:
+              command: ["healthcheck"]
+            periodSeconds: 5
+            timeoutSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: ["healthcheck"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["healthcheck"]
+            periodSeconds: 60
+            timeoutSeconds: 10
+          {{- end }}
+          resources:
+            requests:
+              cpu: 1m
+              memory: 1
+            limits:
+              cpu: 1
+              memory: {{ (index $resources $name).memoryLimit }}
+{{- end }}

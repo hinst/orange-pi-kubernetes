@@ -1,0 +1,57 @@
+# Creates the solidtime database and user on the shared PostgreSQL server
+# (idempotent; a new Job runs on every install/upgrade, also syncing the
+# password). Not a Helm hook: the app needs the database to become ready,
+# so the Job must run concurrently with the deployments, not after them.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: solidtime-db-init-{{ .Release.Revision }}
+spec:
+  backoffLimit: 6
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: solidtime-db-init
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: psql
+          image: postgres:18
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgre-sql
+                  key: POSTGRES_PASSWORD
+            - name: SOLIDTIME_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: solidtime
+                  key: DB_PASSWORD
+          command:
+            - bash
+            - -ec
+            - |
+              psql -h {{ .Values.db.host }} -U postgres -v ON_ERROR_STOP=1 \
+                -v pw="$SOLIDTIME_DB_PASSWORD" \
+                -v db={{ .Values.db.database | quote }} \
+                -v usr={{ .Values.db.username | quote }} <<'SQL'
+              SELECT format('CREATE ROLE %I LOGIN', :'usr')
+                WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'usr') \gexec
+              SELECT format('ALTER ROLE %I LOGIN PASSWORD %L', :'usr', :'pw') \gexec
+              SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'usr')
+                WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db') \gexec
+              SQL
+          resources:
+            requests:
+              cpu: 1m
+              memory: 1
+            limits:
+              cpu: 500m
+              memory: 100Mi

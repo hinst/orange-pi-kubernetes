@@ -1,0 +1,31 @@
+# Overrides the image's Octane supervisord program to add --workers=1:
+# single-user homelab, one resident Laravel worker is plenty (saves ~70-80 Mi
+# and matches the 1-CPU limit; the default would be 2 x GOMAXPROCS = 2 workers).
+#
+# Copy of /etc/supervisor/conf.d/supervisord.frankenphp.conf from
+# solidtime/solidtime:0.24.0 with --workers=1 added to the command.
+# Re-check this file when bumping the image version in values.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: solidtime-octane
+data:
+  supervisord.frankenphp.conf: |
+    [program:octane]
+    process_name = %(program_name)s_%(process_num)s
+    command = php %(ENV_ROOT)s/artisan octane:frankenphp --host=0.0.0.0 --port=8000 --admin-host=0.0.0.0 --admin-port=2019 --log-level=WARN --workers=1 --caddyfile=%(ENV_ROOT)s/docker/prod/deployment/octane/FrankenPHP/Caddyfile
+    user = %(ENV_USER)s
+    priority = 1
+    autostart = true
+    autorestart = true
+    stopwaitsecs = 30
+    stopasgroup = true
+    killasgroup = true
+    environment = LARAVEL_OCTANE = "1"
+    stdout_logfile = /dev/stdout
+    stdout_logfile_maxbytes = 0
+    stderr_logfile = /dev/stderr
+    stderr_logfile_maxbytes = 0
+
+    [include]
+    files = /etc/supervisord.conf /etc/supervisor/conf.d/supervisord.services.conf

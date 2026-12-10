@@ -1,0 +1,51 @@
+{{- if .Values.gotenberg.enabled }}
+# PDF rendering for report exports (headless Chromium, needs ~300-500 MB RAM)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: solidtime-gotenberg
+  labels:
+    app: solidtime-gotenberg
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: solidtime-gotenberg
+  minReadySeconds: 1
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: solidtime-gotenberg
+    spec:
+      containers:
+        - name: gotenberg
+          image: {{ .Values.gotenberg.image }}
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 1m
+              memory: 1
+            limits:
+              cpu: 2
+              memory: 700Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: solidtime-gotenberg
+  labels:
+    app: solidtime-gotenberg
+spec:
+  ports:
+    - port: 3000
+  selector:
+    app: solidtime-gotenberg
+{{- end }}

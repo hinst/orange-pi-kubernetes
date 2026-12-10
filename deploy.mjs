@@ -59,19 +59,21 @@ function exec(command, args = [], cwd = repoRoot) {
 	// Apps that connect to the databases; they are scaled down while the
 	// databases restart so that no app holds connections during the restart.
 	const databaseApps = [
-		{ namespace: 'hinst-website', name: 'hinst-website', timeout: '120s' }, // PostgreSQL
-		{ namespace: 'default', name: 'adminer', timeout: '120s' }, // database web UI
-		{ namespace: 'kimai', name: 'kimai', timeout: '180s' }, // MariaDB
+		{ namespace: 'hinst-website', name: 'hinst-website', timeout: '300s' }, // PostgreSQL
+		{ namespace: 'default', name: 'adminer', timeout: '300s' }, // database web UI
+		{ namespace: 'kimai', name: 'kimai', timeout: '300s' }, // MariaDB
 	];
 	for (const app of databaseApps)
 		exec('kubectl', ['scale', `deployment/${app.name}`, `--namespace=${app.namespace}`, '--replicas=0']);
 	for (const app of databaseApps)
-		exec('kubectl', ['wait', '--for=delete', 'pod', '-l', `app=${app.name}`, `--namespace=${app.namespace}`, '--timeout=120s']);
+		// Generous timeout: on a first deploy the kubelet may finish pulling a
+		// large image before it can kill the pod (slow ARM board + big image)
+		exec('kubectl', ['wait', '--for=delete', 'pod', '-l', `app=${app.name}`, `--namespace=${app.namespace}`, '--timeout=300s']);
 
 	exec('kubectl', ['rollout', 'restart', 'deployment/postgre-sql', '--namespace=default']);
-	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=180s']);
+	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=300s']);
 	exec('kubectl', ['rollout', 'restart', 'deployment/kimai-mariadb', '--namespace=kimai']);
-	exec('kubectl', ['rollout', 'status', 'deployment/kimai-mariadb', '--namespace=kimai', '--timeout=180s']);
+	exec('kubectl', ['rollout', 'status', 'deployment/kimai-mariadb', '--namespace=kimai', '--timeout=300s']);
 
 	// Bring the apps back up; fresh pods pick up the newly pushed images
 	// (equivalent to rollout restart, since the pods were scaled to zero)
@@ -81,7 +83,7 @@ function exec(command, args = [], cwd = repoRoot) {
 		exec('kubectl', ['rollout', 'status', `deployment/${app.name}`, `--namespace=${app.namespace}`, `--timeout=${app.timeout}`]);
 
 	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=default', 'uptime-kuma']);
-	exec('kubectl', ['rollout', 'status', 'deployment/uptime-kuma', '--namespace=default', '--timeout=120s']);
+	exec('kubectl', ['rollout', 'status', 'deployment/uptime-kuma', '--namespace=default', '--timeout=300s']);
 }();
 
 +function deployDynamicFrontend() {

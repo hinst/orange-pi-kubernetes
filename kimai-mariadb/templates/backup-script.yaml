@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: kimai-mariadb-backup-script
-data:
-  backup.sh: |-
-{{ .Files.Get "backup.sh" | indent 4 }}

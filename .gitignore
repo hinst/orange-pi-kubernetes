@@ -3,9 +3,4 @@
 /smart-progress-or-downloader/postgresUrl.txt
 /hinst-website/postgresUrl.txt
 /hinst-website-storage/postgresPassword.txt
-/kimai-mariadb/rootPassword.txt
-/kimai-mariadb/kimaiPassword.txt
-/kimai/appSecret.txt
-/kimai/databaseUrl.txt
-/kimai/adminPassword.txt
 /.pi-subagents

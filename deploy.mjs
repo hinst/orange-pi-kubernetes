@@ -61,7 +61,6 @@ function exec(command, args = [], cwd = repoRoot) {
 	const databaseApps = [
 		{ namespace: 'hinst-website', name: 'hinst-website', timeout: '300s' }, // PostgreSQL
 		{ namespace: 'default', name: 'adminer', timeout: '300s' }, // database web UI
-		{ namespace: 'kimai', name: 'kimai', timeout: '300s' }, // MariaDB
 	];
 	for (const app of databaseApps)
 		exec('kubectl', ['scale', `deployment/${app.name}`, `--namespace=${app.namespace}`, '--replicas=0']);
@@ -72,8 +71,6 @@ function exec(command, args = [], cwd = repoRoot) {
 
 	exec('kubectl', ['rollout', 'restart', 'deployment/postgre-sql', '--namespace=default']);
 	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=300s']);
-	exec('kubectl', ['rollout', 'restart', 'deployment/kimai-mariadb', '--namespace=kimai']);
-	exec('kubectl', ['rollout', 'status', 'deployment/kimai-mariadb', '--namespace=kimai', '--timeout=300s']);
 
 	// Bring the apps back up; fresh pods pick up the newly pushed images
 	// (equivalent to rollout restart, since the pods were scaled to zero)

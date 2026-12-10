@@ -1,5 +1,4 @@
 {{- if .Values.gotenberg.enabled }}
-# PDF rendering for report exports (headless Chromium, needs ~300-500 MB RAM)
 apiVersion: apps/v1
 kind: Deployment
 metadata:

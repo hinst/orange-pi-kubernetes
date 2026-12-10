@@ -1,10 +1,9 @@
 # Pinned version; to update, bump the tag and run `node deploy.mjs`.
-# Migrations run automatically on app startup (AUTO_DB_MIGRATE).
 image: solidtime/solidtime:0.24.0
 
 # URL the app is reached at (LAN NodePort, like uptime-kuma).
-# Must match how you open it in the browser, otherwise Laravel rejects
-# the Host header and generates wrong links.
+# Must match nodePort below and how you open it in the browser, otherwise
+# Laravel rejects the Host header and generates wrong links.
 appUrl: http://192.168.178.29:30003
 nodePort: 30003
 
@@ -13,27 +12,23 @@ enableRegistration: "off"
 # Comma-separated emails that get access to the /admin super admin panel
 superAdmins: ""
 
-# Database on the shared PostgreSQL server (separate database + user,
-# created automatically by the solidtime-db-init Job)
+# Separate database + user on the shared PostgreSQL server
 db:
   host: postgre-sql.default.svc
   port: "5432"
   database: solidtime
   username: solidtime
 
-# PDF export needs Gotenberg (headless Chromium, ~300-500 MB RAM).
-# Disabled by default to save memory on the Orange Pi.
+# PDF export (see README.md); disabled by default to save memory
 gotenberg:
   enabled: false
   image: gotenberg/gotenberg:8
 
-# Phone-home: keep the update check, disable anonymous telemetry
 checkForUpdate: "true"
 telemetry: "false"
 
 resources:
   app:
-    # FrankenPHP is pinned to 1 worker (configmap-octane.yaml), ~150-200 Mi
     memoryLimit: 400Mi
   scheduler:
     memoryLimit: 250Mi

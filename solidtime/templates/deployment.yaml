@@ -1,8 +1,10 @@
-# Three container modes of the same image, like the docker-compose example:
-# app (HTTP server), scheduler (cron-like tasks), queue (async jobs).
+# app / scheduler / queue: three container modes of the same image (see README.md)
 {{- $image := .Values.image }}
 {{- $resources := .Values.resources }}
 {{- range $name, $mode := dict "app" "http" "scheduler" "scheduler" "queue" "worker" }}
+{{- $isApp := eq $name "app" }}
+{{- $probe := ternary (dict "httpGet" (dict "path" "/health-check/up" "port" 8000)) (dict "exec" (dict "command" (list "healthcheck"))) $isApp }}
+{{- $probeTimeout := ternary 5 10 $isApp }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -22,15 +24,17 @@ spec:
     metadata:
       labels:
         app: solidtime-{{ $name }}
+      {{- if $isApp }}
       annotations:
         # Restart pods when the Octane supervisord override changes
         checksum/octane-config: {{ include (print $.Template.BasePath "/configmap-octane.yaml") $ | sha256sum }}
+      {{- end }}
     spec:
       volumes:
         - name: storage
           persistentVolumeClaim:
             claimName: solidtime-storage
-        {{- if eq $name "app" }}
+        {{- if $isApp }}
         - name: octane-supervisord
           configMap:
             name: solidtime-octane
@@ -43,7 +47,6 @@ spec:
           image: {{ $image }}
           securityContext:
             runAsUser: 0
-            runAsNonRoot: false
           command:
             - sh
             - -c
@@ -69,8 +72,7 @@ spec:
           env:
             - name: CONTAINER_MODE
               value: {{ $mode | quote }}
-            {{- if eq $name "app" }}
-            # Single app container: run migrations on startup
+            {{- if $isApp }}
             - name: AUTO_DB_MIGRATE
               value: "true"
             # More frequent Go GC (default 100): keeps the Caddy/FrankenPHP
@@ -82,58 +84,32 @@ spec:
             - name: WORKER_COMMAND
               value: "php /var/www/html/artisan queue:work"
             {{- end }}
-          {{- if eq $name "app" }}
+          {{- if $isApp }}
           ports:
             - containerPort: 8000
           {{- end }}
           volumeMounts:
             - name: storage
               mountPath: /var/www/html/storage
-            {{- if eq $name "app" }}
-            # Pin FrankenPHP to 1 worker (see configmap-octane.yaml)
+            {{- if $isApp }}
             - name: octane-supervisord
               mountPath: /etc/supervisor/conf.d/supervisord.frankenphp.conf
               subPath: supervisord.frankenphp.conf
               readOnly: true
             {{- end }}
-          {{- if eq $name "app" }}
           startupProbe:
-            httpGet:
-              path: /health-check/up
-              port: 8000
+            {{- toYaml $probe | nindent 12 }}
             periodSeconds: 5
-            timeoutSeconds: 5
+            timeoutSeconds: {{ $probeTimeout }}
             failureThreshold: 60
           readinessProbe:
-            httpGet:
-              path: /health-check/up
-              port: 8000
-            periodSeconds: 10
-            timeoutSeconds: 5
+            {{- toYaml $probe | nindent 12 }}
+            periodSeconds: {{ ternary 10 30 $isApp }}
+            timeoutSeconds: {{ $probeTimeout }}
           livenessProbe:
-            httpGet:
-              path: /health-check/up
-              port: 8000
-            periodSeconds: 30
-            timeoutSeconds: 5
-          {{- else }}
-          startupProbe:
-            exec:
-              command: ["healthcheck"]
-            periodSeconds: 5
-            timeoutSeconds: 10
-            failureThreshold: 60
-          readinessProbe:
-            exec:
-              command: ["healthcheck"]
-            periodSeconds: 30
-            timeoutSeconds: 10
-          livenessProbe:
-            exec:
-              command: ["healthcheck"]
-            periodSeconds: 60
-            timeoutSeconds: 10
-          {{- end }}
+            {{- toYaml $probe | nindent 12 }}
+            periodSeconds: {{ ternary 30 60 $isApp }}
+            timeoutSeconds: {{ $probeTimeout }}
           resources:
             requests:
               cpu: 1m

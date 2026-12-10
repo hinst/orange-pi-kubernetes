@@ -26,10 +26,15 @@ ensureFile('appKey.txt', () => 'base64:' + randomBytes(32).toString('base64'));
 
 ensureFile('dbPassword.txt', () => randomBytes(24).toString('hex'));
 
-const { privateKey, publicKey } = generateKeyPairSync('rsa', {
-	modulusLength: 4096,
-	privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-	publicKeyEncoding: { type: 'spki', format: 'pem' },
-});
-ensureFile('passportPrivateKey.txt', () => privateKey);
-ensureFile('passportPublicKey.txt', () => publicKey);
+const passportFiles = ['passportPrivateKey.txt', 'passportPublicKey.txt'];
+if (passportFiles.some(name => !existsSync(path.join(chartRoot, name)))) {
+	const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+		modulusLength: 4096,
+		privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+		publicKeyEncoding: { type: 'spki', format: 'pem' },
+	});
+	ensureFile('passportPrivateKey.txt', () => privateKey);
+	ensureFile('passportPublicKey.txt', () => publicKey);
+} else {
+	passportFiles.forEach(name => console.log(`${name} exists, keeping it`));
+}

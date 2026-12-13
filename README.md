@@ -50,17 +50,17 @@ n8n runs at http://192.168.178.29:30004/ (LAN-only NodePort, n8n owner login).
 SQLite on a hostPath PV, single replica, `Recreate` strategy. Production webhooks
 (`/webhook/...`) are served by n8n directly on the same port.
 
-The **homelab auto-recovery watchdog** workflow (`n8n/workflows/auto-recovery-watchdog.json`):
+The **homelab auto-recovery watchdog** workflow (`n8n/setup/workflows/auto-recovery-watchdog.json`):
 Uptime Kuma webhook → Telegram alert on down/recovered → optionally rollout-restarts the
 failing Deployment via the Kubernetes API (least-privilege ServiceAccount `n8n-restart`,
 only `patch deployments` in `default` + `hinst-website`, only mapped monitor names).
 Auto-restart is gated by `autoRestartEnabled` in `n8n/values.yaml`.
 
-Local secret files (gitignored): `encryptionKey.txt`, `ownerPassword.txt`,
-`telegramBotToken.txt`, `telegramBotChatId.txt`.
+Local secret files (gitignored): `encryptionKey.txt`, `telegramBotChatId.txt`,
+`setup/ownerPassword.txt`, `setup/telegramBotToken.txt`.
 
 ```bat
-node n8n/setup.mjs
+node n8n/setup/setup.mjs
 ```
 
 Idempotent: generates missing secrets, creates the owner account, stores the Kubernetes
@@ -71,9 +71,9 @@ Wire Uptime Kuma (adds a Webhook notification to all monitors):
 
 ```bat
 set KUMA_PASSWORD=...
-node n8n/wire-uptime-kuma.mjs
+node n8n/setup/wire-uptime-kuma.mjs
 ```
 
 To upgrade n8n: check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
 verify `linux/arm64` (`docker manifest inspect n8nio/n8n:<tag>`), bump `n8n/values.yaml`
-and `Chart.yaml` appVersion, deploy, then re-run `node n8n/setup.mjs`.
+and `Chart.yaml` appVersion, deploy, then re-run `node n8n/setup/setup.mjs`.

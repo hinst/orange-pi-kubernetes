@@ -1,12 +1,3 @@
-# Keep the Helm release secret small: only files needed for rendering.
-# templates/secret.yaml reads encryptionKey.txt and telegramBotChatId.txt
-# via .Files.Get, which only sees unignored files.
-node_modules/
-package.json
-package-lock.json
-setup.mjs
-wire-uptime-kuma.mjs
-workflows/
-# Consumed by setup.mjs:
-ownerPassword.txt
-telegramBotToken.txt
+setup/
+.gitignore
+.helmignore

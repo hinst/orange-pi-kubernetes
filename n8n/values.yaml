@@ -6,7 +6,7 @@ image: n8nio/n8n:2.50.9
 autoRestartEnabled: "true"
 
 # Telegram alerts: chat id from telegramBotChatId.txt (rendered into the n8n
-# Secret); bot token from telegramBotToken.txt via setup.mjs into n8n Credentials.
+# Secret); bot token from setup/telegramBotToken.txt via setup/setup.mjs into n8n Credentials.
 
 resources:
   requests:

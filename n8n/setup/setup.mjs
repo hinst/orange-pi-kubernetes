@@ -6,8 +6,8 @@
 //      n8n Credentials
 //   4. Imports/updates the watchdog workflow and activates it
 //
-// Usage: node n8n/setup.mjs
-// Telegram alerts: put the bot token into n8n/telegramBotToken.txt and the
+// Usage: node n8n/setup/setup.mjs
+// Telegram alerts: put the bot token into n8n/setup/telegramBotToken.txt and the
 // chat id into n8n/telegramBotChatId.txt, then re-run this script.
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -17,7 +17,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const chartRoot = path.dirname(fileURLToPath(import.meta.url));
+const scriptRoot = path.dirname(fileURLToPath(import.meta.url));
+// Chart root: where Helm reads encryptionKey.txt / telegramBotChatId.txt from.
+const chartRoot = path.dirname(scriptRoot);
 // REST access goes through a port-forward so setup works regardless of
 // NodePort/firewall state. n8n 2.x serves REST at the root.
 const localPort = 15678;
@@ -36,7 +38,7 @@ function ensureSecretFile(name, bytes) {
 
 // n8n password policy: >= 8 chars, at least 1 uppercase letter and 1 number
 function ensureOwnerPassword() {
-	const file = path.join(chartRoot, 'ownerPassword.txt');
+	const file = path.join(scriptRoot, 'ownerPassword.txt');
 	if (!existsSync(file)) {
 		writeFileSync(file, 'A1' + crypto.randomBytes(18).toString('hex') + '\n');
 		console.log('Generated ownerPassword.txt');
@@ -146,17 +148,17 @@ const k8sCredentialId = await ensureCredential('Kubernetes restart (homelab)', '
 });
 
 let telegramCredentialId = '';
-const telegramTokenFile = path.join(chartRoot, 'telegramBotToken.txt');
+const telegramTokenFile = path.join(scriptRoot, 'telegramBotToken.txt');
 if (existsSync(telegramTokenFile)) {
 	telegramCredentialId = await ensureCredential('Homelab alerts (Telegram)', 'telegramApi', {
 		accessToken: readFileSync(telegramTokenFile, 'utf8').trim(),
 	});
 } else {
-	console.log('NOTE: n8n/telegramBotToken.txt not found - Telegram alert nodes will have no credential yet.');
+	console.log('NOTE: n8n/setup/telegramBotToken.txt not found - Telegram alert nodes will have no credential yet.');
 }
 
 // ---- 4. Workflow ------------------------------------------------------------
-const workflow = JSON.parse(readFileSync(path.join(chartRoot, 'workflows', 'auto-recovery-watchdog.json'), 'utf8'));
+const workflow = JSON.parse(readFileSync(path.join(scriptRoot, 'workflows', 'auto-recovery-watchdog.json'), 'utf8'));
 for (const node of workflow.nodes) {
 	if (node.credentials?.httpHeaderAuth) node.credentials.httpHeaderAuth.id = k8sCredentialId;
 	if (node.credentials?.telegramApi && telegramCredentialId) node.credentials.telegramApi.id = telegramCredentialId;
@@ -188,11 +190,11 @@ if (r.status === 200) {
 	console.log('Workflow active ✔');
 } else {
 	console.log('Workflow NOT activated:', JSON.stringify(r.json).slice(0, 500));
-	console.log('Fix the configuration issues above (e.g. add n8n/telegramBotToken.txt and re-run), then re-run this script.');
+	console.log('Fix the configuration issues above (e.g. add n8n/setup/telegramBotToken.txt and re-run), then re-run this script.');
 }
 
 console.log('\nDone.');
 console.log('  Editor:      http://192.168.178.29:30004/  (LAN-only NodePort)');
-console.log('  Owner login: ' + ownerEmail + ' / n8n/ownerPassword.txt');
+console.log('  Owner login: ' + ownerEmail + ' / n8n/setup/ownerPassword.txt');
 console.log('  Webhook URL: http://192.168.178.29:30004/webhook/uptime-kuma');
 portForward.kill();

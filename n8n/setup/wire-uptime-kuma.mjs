@@ -2,7 +2,7 @@
 // Wires Uptime Kuma to the n8n watchdog: adds a Webhook notification pointing
 // at the n8n production webhook and attaches it to all monitors.
 //
-// Usage: KUMA_PASSWORD=<admin password> node n8n/wire-uptime-kuma.mjs
+// Usage: KUMA_PASSWORD=<admin password> node n8n/setup/wire-uptime-kuma.mjs
 // (password is used for the socket.io login)
 
 import { io } from 'socket.io-client';

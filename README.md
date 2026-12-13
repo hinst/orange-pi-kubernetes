@@ -14,6 +14,7 @@ All services are packaged as Helm charts and deployed together with [Helmfile](h
 | `web-counter` | Small visitor counter service |
 | `prettier-server` | Code formatting service (Bun.js) |
 | `uptime-kuma` | Uptime monitoring |
+| `n8n` | Workflow automation: homelab auto-recovery watchdog (Uptime Kuma alerts + optional auto-restart, see below) |
 | `solidtime` | Time tracking ([solidtime](https://solidtime.io), app + scheduler + queue worker, own database on the shared PostgreSQL) |
 | `adminer` | Database web UI behind basic auth |
 | `dashboard-account` | Service account for the Kubernetes Dashboard |
@@ -42,3 +43,47 @@ Values:
 * Calculation: 128 + (8 + 4) * 10 = 248
 
 To sum it up, PostgreSQL should use up to around 250 MB of memory
+
+## n8n watchdog
+
+n8n runs at http://192.168.178.29/n8n/ (Traefik basic auth `admin` + n8n owner login).
+SQLite on a hostPath PV, single replica, `Recreate` strategy. Production webhooks
+(`/n8n/webhook/...`) are reachable without basic auth so Uptime Kuma can POST to them.
+
+The **homelab auto-recovery watchdog** workflow (`n8n/workflows/auto-recovery-watchdog.json`):
+Uptime Kuma webhook → Telegram alert on down/recovered → optionally rollout-restarts the
+failing Deployment via the Kubernetes API (least-privilege ServiceAccount `n8n-restart`,
+only `patch deployments` in `default` + `hinst-website`, only mapped monitor names).
+Auto-restart is gated by `autoRestartEnabled` in `n8n/values.yaml`.
+
+Local secret files (gitignored): `encryptionKey.txt`, `ownerPassword.txt`,
+`telegramBotToken.txt`, `telegramBotChatId.txt`.
+
+```bat
+node n8n/setup.mjs
+```
+
+Idempotent: generates missing secrets, creates the owner account, stores the Kubernetes
+restart token and Telegram bot token as n8n Credentials, imports/updates the workflow and
+activates it. Re-run after changing the token files or the workflow JSON.
+
+Wire Uptime Kuma (adds a Webhook notification to all monitors):
+
+```bat
+set KUMA_PASSWORD=...
+node n8n/wire-uptime-kuma.mjs
+```
+
+n8n 2.x notes (why the chart/router look the way they do):
+* REST/assets/webhooks are served at the **root** even with `N8N_PATH` set; Traefik keeps
+  `/n8n` for the editor SPA and strips the prefix for the root-served paths
+  (`web-router/templates/ingressroute-web.yaml` + `n8n-strip` middleware).
+* `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` is required for the workflow's `$env` switches.
+* `N8N_RUNNERS_GRANT_TOKEN_TTL=120`: on this slow ARM board the task runner needs more
+  than the default 30 s to start.
+* Activation publishes a version (`POST /rest/workflows/<id>/activate` with `versionId`)
+  and is refused while any node lacks a credential.
+
+To upgrade n8n: check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
+verify `linux/arm64` (`docker manifest inspect n8nio/n8n:<tag>`), bump `n8n/values.yaml`
+and `Chart.yaml` appVersion, deploy, then re-run `node n8n/setup.mjs`.

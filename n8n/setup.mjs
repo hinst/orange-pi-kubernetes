@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chartRoot = path.dirname(fileURLToPath(import.meta.url));
 // REST access goes through a port-forward: the Traefik ingress puts /n8n/rest
 // behind basic auth, whose plaintext password is not stored in this repo.
@@ -68,6 +69,14 @@ await new Promise((resolve, reject) => {
 	portForward.on('exit', (code) => reject(new Error(`port-forward exited early (${code})`)));
 });
 console.log(`Port-forward ready on 127.0.0.1:${localPort}`);
+
+// Readiness (/healthz) passes before the REST API is mounted; poll for it.
+for (let i = 0; i < 60; i++) {
+	const r = await fetch(`${base}/rest/settings`).catch(() => null);
+	if (r && r.status === 200) break;
+	await sleep(3000);
+}
+console.log('REST API ready');
 
 /** @type {string} */
 let cookie = '';

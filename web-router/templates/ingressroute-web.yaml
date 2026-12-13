@@ -76,7 +76,7 @@ spec:
         - name: n8n
           port: 5678
     # Paths n8n serves at the root despite N8N_PATH: strip /n8n, keep auth.
-    - match: PathPrefix(`/n8n/assets`) || PathPrefix(`/n8n/static`) || PathPrefix(`/n8n/rest`) || PathPrefix(`/n8n/types`) || PathPrefix(`/n8n/favicon.ico`) || PathPrefix(`/n8n/.well-known`) || PathPrefix(`/n8n/webhook-test/`) || PathPrefix(`/n8n/form-test/`) || PathPrefix(`/n8n/oauth2-credential`) || PathPrefix(`/n8n/chat/`)
+    - match: PathPrefix(`/n8n/assets`) || PathPrefix(`/n8n/static`) || PathPrefix(`/n8n/rest`) || PathPrefix(`/n8n/types`) || PathPrefix(`/n8n/icons`) || PathPrefix(`/n8n/favicon.ico`) || PathPrefix(`/n8n/.well-known`) || PathPrefix(`/n8n/webhook-test/`) || PathPrefix(`/n8n/form-test/`) || PathPrefix(`/n8n/oauth2-credential`) || PathPrefix(`/n8n/chat/`)
       kind: Rule
       priority: 100
       middlewares:

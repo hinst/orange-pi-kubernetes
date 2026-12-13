@@ -46,9 +46,9 @@ To sum it up, PostgreSQL should use up to around 250 MB of memory
 
 ## n8n watchdog
 
-n8n runs at http://192.168.178.29/n8n/ (Traefik basic auth `admin` + n8n owner login).
+n8n runs at http://192.168.178.29:30004/ (LAN-only NodePort, n8n owner login).
 SQLite on a hostPath PV, single replica, `Recreate` strategy. Production webhooks
-(`/n8n/webhook/...`) are reachable without basic auth so Uptime Kuma can POST to them.
+(`/webhook/...`) are served by n8n directly on the same port.
 
 The **homelab auto-recovery watchdog** workflow (`n8n/workflows/auto-recovery-watchdog.json`):
 Uptime Kuma webhook → Telegram alert on down/recovered → optionally rollout-restarts the
@@ -74,10 +74,12 @@ set KUMA_PASSWORD=...
 node n8n/wire-uptime-kuma.mjs
 ```
 
-n8n 2.x notes (why the chart/router look the way they do):
-* REST/assets/webhooks are served at the **root** even with `N8N_PATH` set; Traefik keeps
-  `/n8n` for the editor SPA and strips the prefix for the root-served paths
-  (`web-router/templates/ingressroute-web.yaml` + `n8n-strip` middleware).
+n8n 2.x notes (why the chart looks the way it does):
+* Exposed via LAN-only NodePort `30004` instead of Traefik: basic auth in front of
+  n8n breaks the editor's WebSocket push connection (browsers don't send cached
+  basic-auth credentials on WS upgrades), and the SSE fallback fails n8n's origin
+  check when the browser omits `Sec-Fetch-Site`. Direct access keeps the default
+  WebSocket backend (and collaboration) working.
 * `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` is required for the workflow's `$env` switches.
 * `N8N_RUNNERS_GRANT_TOKEN_TTL=120`: on this slow ARM board the task runner needs more
   than the default 30 s to start.

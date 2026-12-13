@@ -8,7 +8,7 @@
 import { io } from 'socket.io-client';
 
 const kumaUrl = process.env.KUMA_URL ?? 'http://192.168.178.29:30002';
-const webhookUrl = 'http://192.168.178.29/n8n/webhook/uptime-kuma';
+const webhookUrl = 'http://192.168.178.29:30004/webhook/uptime-kuma';
 const notificationName = 'n8n auto-recovery watchdog';
 const password = process.env.KUMA_PASSWORD;
 if (!password) {
@@ -37,6 +37,13 @@ socket.on('connect', async () => {
 
 		const notificationList = await emit('getNotificationList');
 		let notification = notificationList?.find?.((/** @type {any} */ n) => n.name === notificationName);
+		if (notification && notification.webhookUrl !== webhookUrl) {
+			// URL changed (e.g. Traefik sub-path -> NodePort): recreate the
+			// notification; monitor attachments are re-added below.
+			console.log('Webhook URL changed, recreating notification:', notification.webhookUrl, '->', webhookUrl);
+			await emit('deleteNotification', notification.id);
+			notification = null;
+		}
 		if (!notification) {
 			const res = await emit('addNotification', {
 				name: notificationName,

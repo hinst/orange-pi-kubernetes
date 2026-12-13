@@ -18,9 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chartRoot = path.dirname(fileURLToPath(import.meta.url));
-// REST access goes through a port-forward: the Traefik ingress puts /n8n/rest
-// behind basic auth, whose plaintext password is not stored in this repo.
-// n8n 2.x serves REST at the root (N8N_PATH only affects the editor base).
+// REST access goes through a port-forward so setup works regardless of
+// NodePort/firewall state. n8n 2.x serves REST at the root.
 const localPort = 15678;
 const base = `http://127.0.0.1:${localPort}`;
 const ownerEmail = 'admin@homelab.local';
@@ -193,7 +192,7 @@ if (r.status === 200) {
 }
 
 console.log('\nDone.');
-console.log('  Editor:      http://192.168.178.29/n8n/  (basic auth: admin / see web-router/traefikPassword.txt)');
+console.log('  Editor:      http://192.168.178.29:30004/  (LAN-only NodePort)');
 console.log('  Owner login: ' + ownerEmail + ' / n8n/ownerPassword.txt');
-console.log('  Webhook URL: http://192.168.178.29/n8n/webhook/uptime-kuma');
+console.log('  Webhook URL: http://192.168.178.29:30004/webhook/uptime-kuma');
 portForward.kill();

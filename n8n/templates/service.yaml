@@ -5,8 +5,10 @@ metadata:
   labels:
     app: n8n
 spec:
+  type: NodePort
   ports:
     - port: 5678
+      nodePort: 30004
       protocol: TCP
   selector:
     app: n8n

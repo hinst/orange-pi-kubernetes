@@ -44,24 +44,22 @@ spec:
           ports:
             - containerPort: 5678
           env:
-            # Sub-path behind Traefik. n8n 2.x serves assets/REST/webhooks at the
-            # root and only uses N8N_PATH for generated URLs + the SPA base path,
-            # so web-router strips /n8n for those routes (see ingressroute-web.yaml).
+            # LAN-only NodePort (see service.yaml), no reverse proxy: the default
+            # WebSocket push backend works directly (browsers send Origin on WS,
+            # which n8n's origin validator checks against Host). Going through
+            # Traefik broke push: basic auth 401s WS upgrades, and the SSE
+            # fallback fails the origin check when Sec-Fetch-Site is absent.
             - name: N8N_HOST
               value: "192.168.178.29"
             - name: N8N_PORT
               value: "5678"
             - name: N8N_PROTOCOL
               value: "http"
-            - name: N8N_PATH
-              value: "/n8n/"
             - name: N8N_EDITOR_BASE_URL
-              value: "http://192.168.178.29/n8n/"
+              value: "http://192.168.178.29:30004/"
             # 2.x: replaces WEBHOOK_URL (base for test + production webhooks)
             - name: N8N_WEBHOOK_URL
-              value: "http://192.168.178.29/n8n/"
-            - name: N8N_PROXY_HOPS
-              value: "1"
+              value: "http://192.168.178.29:30004/"
             # Plain HTTP on the LAN: allow non-secure session cookies
             - name: N8N_SECURE_COOKIE
               value: "false"

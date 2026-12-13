@@ -1,0 +1,241 @@
+{
+  "name": "homelab auto-recovery watchdog",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "uptime-kuma",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Uptime Kuma webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-460, 0],
+      "webhookId": "a1000000-0000-4000-8000-0000000000a1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Uptime Kuma webhook payload:\n// { heartbeat: { status, time, msg }, monitor: { name, url }, msg }\n// status: 0 = down, 1 = up\nconst input = $input.first().json;\nconst b = input.body ?? input;\nconst hb = b.heartbeat ?? {};\nconst monitor = b.monitor?.name ?? 'unknown service';\nconst status = hb.status === 1 ? 'up' : 'down';\nconst msg = hb.msg ?? b.msg ?? '';\nconst time = hb.time ?? new Date().toISOString();\nreturn [{ json: { status, monitor, msg, time, url: b.monitor?.url ?? '' } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Normalize payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-240, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0000000-0000-4000-8000-000000000001",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "down",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Down?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-20, 0]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.N8N_ALERT_CHAT_ID }}",
+        "text": "=🔴 {{ $json.monitor }} down at {{ $json.time }}: {{ $json.msg }}",
+        "additionalFields": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Alert: down",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [220, -180],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Homelab alerts (Telegram)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $env.N8N_ALERT_CHAT_ID }}",
+        "text": "=🟢 {{ $json.monitor }} recovered at {{ $json.time }}: {{ $json.msg }}",
+        "additionalFields": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Alert: recovered",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [220, 200],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Homelab alerts (Telegram)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0000000-0000-4000-8000-000000000002",
+              "leftValue": "={{ $env.N8N_AUTO_RESTART_ENABLED }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "Auto-restart enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only known services may be restarted. Extend this map as needed.\nconst targets = {\n  'Hinst Website at Orange Pi, home network': { namespace: 'hinst-website', deployment: 'hinst-website' },\n  'Uptime Kuma at Orange Pi, home network': { namespace: 'default', deployment: 'uptime-kuma' },\n};\nconst t = targets[$json.monitor];\nreturn [{ json: { ...$json, restart: Boolean(t), namespace: t?.namespace ?? '', deployment: t?.deployment ?? '' } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Lookup restart target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0000000-0000-4000-8000-000000000003",
+              "leftValue": "={{ $json.restart }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Known target?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://kubernetes.default.svc/apis/apps/v1/namespaces/{{ $json.namespace }}/deployments/{{ $json.deployment }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/merge-patch+json"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ spec: { template: { metadata: { annotations: { 'kubectl.kubernetes.io/restartedAt': new Date().toISOString() } } } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "name": "Rollout restart",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 0],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Kubernetes restart (homelab)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Uptime Kuma webhook": {
+      "main": [[{ "node": "Normalize payload", "type": "main", "index": 0 }]]
+    },
+    "Normalize payload": {
+      "main": [[{ "node": "Down?", "type": "main", "index": 0 }]]
+    },
+    "Down?": {
+      "main": [
+        [
+          { "node": "Alert: down", "type": "main", "index": 0 },
+          { "node": "Auto-restart enabled?", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Alert: recovered", "type": "main", "index": 0 }]
+      ]
+    },
+    "Auto-restart enabled?": {
+      "main": [[{ "node": "Lookup restart target", "type": "main", "index": 0 }]]
+    },
+    "Lookup restart target": {
+      "main": [[{ "node": "Known target?", "type": "main", "index": 0 }]]
+    },
+    "Known target?": {
+      "main": [[{ "node": "Rollout restart", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

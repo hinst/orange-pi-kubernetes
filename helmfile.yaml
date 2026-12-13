@@ -29,6 +29,10 @@ releases:
   chart: uptime-kuma
   namespace: default
   installed: true
+- name: n8n
+  chart: n8n
+  namespace: default
+  installed: true
 - name: postgre-sql
   chart: postgre-sql
   namespace: default

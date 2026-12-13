@@ -7,4 +7,9 @@
 /solidtime/passportPrivateKey.txt
 /solidtime/passportPublicKey.txt
 /solidtime/dbPassword.txt
+/n8n/encryptionKey.txt
+/n8n/ownerPassword.txt
+/n8n/telegramBotToken.txt
+/n8n/node_modules
+/n8n/package-lock.json
 /.pi-subagents

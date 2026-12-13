@@ -1,0 +1,66 @@
+# Least-privilege identity for the watchdog's auto-recovery branch:
+# may ONLY patch Deployments (rollout restart) in the namespaces it watches.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: n8n-restart
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: n8n-restart
+  namespace: default
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: n8n-restart
+  namespace: hinst-website
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: n8n-restart
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: n8n-restart
+subjects:
+  - kind: ServiceAccount
+    name: n8n-restart
+    namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: n8n-restart
+  namespace: hinst-website
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: n8n-restart
+subjects:
+  - kind: ServiceAccount
+    name: n8n-restart
+    namespace: default
+---
+# Long-lived token for the n8n HTTP Request node (stored in n8n Credentials
+# by setup.mjs, never in Git). The control plane populates the token field.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: n8n-restart-token
+  namespace: default
+  annotations:
+    kubernetes.io/service-account.name: n8n-restart
+type: kubernetes.io/service-account-token

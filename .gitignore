@@ -1,16 +1,1 @@
-/web-router/traefikPassword.txt
-/postgre-sql/adminPassword.txt
-/smart-progress-or-downloader/postgresUrl.txt
-/hinst-website/postgresUrl.txt
-/hinst-website-storage/postgresPassword.txt
-/solidtime/appKey.txt
-/solidtime/passportPrivateKey.txt
-/solidtime/passportPublicKey.txt
-/solidtime/dbPassword.txt
-/n8n/encryptionKey.txt
-/n8n/ownerPassword.txt
-/n8n/telegramBotToken.txt
-/n8n/telegramBotChatId.txt
-/n8n/node_modules
-/n8n/package-lock.json
 /.pi-subagents

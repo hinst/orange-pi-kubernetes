@@ -1,0 +1,6 @@
+/encryptionKey.txt
+/ownerPassword.txt
+/telegramBotToken.txt
+/telegramBotChatId.txt
+/node_modules
+/package-lock.json

@@ -37,7 +37,7 @@ spec:
               readOnly: false
           args:
             - -c
-            - max_connections=20
+            - max_connections=10
           envFrom:
             - secretRef:
                 name: postgre-sql
@@ -47,4 +47,4 @@ spec:
               memory: 0
             limits:
               cpu: 2
-              memory: 400Mi
+              memory: 300Mi

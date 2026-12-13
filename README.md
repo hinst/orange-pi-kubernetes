@@ -38,7 +38,7 @@ Values:
 * shared_buffers = 128 MB
 * temp_buffers = 8 MB
 * work_mem = 4 MB
-* max_connections = 20
-* Calculation: 128 + (8 + 4) * 20 = 368
+* max_connections = 10
+* Calculation: 128 + (8 + 4) * 10 = 248
 
-To sum it up, PostgreSQL should use up to around 400 MB of memory
+To sum it up, PostgreSQL should use up to around 250 MB of memory

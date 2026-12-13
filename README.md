@@ -39,7 +39,6 @@ Values:
 * temp_buffers = 8 MB
 * work_mem = 4 MB
 * max_connections = 20
-    * Default is 100, I set 20 (hinst-website + adminer + solidtime app/scheduler/queue)
 * Calculation: 128 + (8 + 4) * 20 = 368
 
 To sum it up, PostgreSQL should use up to around 400 MB of memory

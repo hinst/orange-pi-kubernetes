@@ -1,0 +1,4 @@
+# Only used to build the Docker image, not part of the chart
+Dockerfile
+login-password-less.php
+.helmignore

@@ -1,0 +1,3 @@
+# Secret files are read by templates via .Files.Get and must NOT be ignored
+.gitignore
+.helmignore

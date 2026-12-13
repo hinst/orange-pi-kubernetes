@@ -1,16 +1,12 @@
-# Pinned version; linux/arm64 verified via `docker manifest inspect n8nio/n8n:2.50.9`.
-# To update: check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
-# verify arm64 support, bump the tag here and in Chart.yaml appVersion, then deploy.
+# Pinned version (linux/arm64); upgrade steps in README.md.
 image: n8nio/n8n:2.50.9
 
-# Auto-recovery branch of the watchdog workflow: rollout-restart failing
-# Deployments via the Kubernetes API (least-privilege ServiceAccount n8n-restart).
-# "false" disables it; alerting works regardless.
+# Watchdog auto-recovery: rollout-restart failing Deployments via the
+# least-privilege ServiceAccount n8n-restart.
 autoRestartEnabled: "true"
 
-# Telegram chat that receives down/recovered alerts: n8n/telegramBotChatId.txt
-# (gitignored, rendered into the n8n Secret). Bot token: n8n/telegramBotToken.txt
-# via n8n/setup.mjs -> n8n Credentials, never in Git.
+# Telegram alerts: chat id from telegramBotChatId.txt (rendered into the n8n
+# Secret); bot token from telegramBotToken.txt via setup.mjs into n8n Credentials.
 
 resources:
   requests:

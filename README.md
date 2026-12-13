@@ -74,18 +74,6 @@ set KUMA_PASSWORD=...
 node n8n/wire-uptime-kuma.mjs
 ```
 
-n8n 2.x notes (why the chart looks the way it does):
-* Exposed via LAN-only NodePort `30004` instead of Traefik: basic auth in front of
-  n8n breaks the editor's WebSocket push connection (browsers don't send cached
-  basic-auth credentials on WS upgrades), and the SSE fallback fails n8n's origin
-  check when the browser omits `Sec-Fetch-Site`. Direct access keeps the default
-  WebSocket backend (and collaboration) working.
-* `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` is required for the workflow's `$env` switches.
-* `N8N_RUNNERS_GRANT_TOKEN_TTL=120`: on this slow ARM board the task runner needs more
-  than the default 30 s to start.
-* Activation publishes a version (`POST /rest/workflows/<id>/activate` with `versionId`)
-  and is refused while any node lacks a credential.
-
 To upgrade n8n: check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
 verify `linux/arm64` (`docker manifest inspect n8nio/n8n:<tag>`), bump `n8n/values.yaml`
 and `Chart.yaml` appVersion, deploy, then re-run `node n8n/setup.mjs`.

@@ -1,14 +1,14 @@
 //@ts-check
-// One-time (idempotent) setup of the n8n instance after `helmfile apply`:
+// Idempotent setup of the n8n instance after `helmfile apply`:
 //   1. Generates local secret files if missing (encryption key, owner password)
 //   2. Creates the n8n owner account
 //   3. Stores the Kubernetes restart token + optional Telegram bot token as
-//      n8n Credentials (never in Git / workflow JSON)
+//      n8n Credentials
 //   4. Imports/updates the watchdog workflow and activates it
 //
 // Usage: node n8n/setup.mjs
 // Telegram alerts: put the bot token into n8n/telegramBotToken.txt and the
-// chat id into values.yaml (alertChatId), then re-run this script.
+// chat id into n8n/telegramBotChatId.txt, then re-run this script.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

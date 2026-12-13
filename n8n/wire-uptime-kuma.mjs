@@ -3,7 +3,7 @@
 // at the n8n production webhook and attaches it to all monitors.
 //
 // Usage: KUMA_PASSWORD=<admin password> node n8n/wire-uptime-kuma.mjs
-// (password is only used for the socket.io login, never stored)
+// (password is used for the socket.io login)
 
 import { io } from 'socket.io-client';
 
@@ -38,8 +38,8 @@ socket.on('connect', async () => {
 		const notificationList = await emit('getNotificationList');
 		let notification = notificationList?.find?.((/** @type {any} */ n) => n.name === notificationName);
 		if (notification && notification.webhookUrl !== webhookUrl) {
-			// URL changed (e.g. Traefik sub-path -> NodePort): recreate the
-			// notification; monitor attachments are re-added below.
+			// URL changed: recreate the notification; monitor attachments are
+			// re-added below.
 			console.log('Webhook URL changed, recreating notification:', notification.webhookUrl, '->', webhookUrl);
 			await emit('deleteNotification', notification.id);
 			notification = null;

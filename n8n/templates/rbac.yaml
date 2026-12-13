@@ -55,7 +55,7 @@ subjects:
     namespace: default
 ---
 # Long-lived token for the n8n HTTP Request node (stored in n8n Credentials
-# by setup.mjs, never in Git). The control plane populates the token field.
+# by setup.mjs). The control plane populates the token field.
 apiVersion: v1
 kind: Secret
 metadata:

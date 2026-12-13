@@ -8,9 +8,9 @@ image: n8nio/n8n:2.50.9
 # "false" disables it; alerting works regardless.
 autoRestartEnabled: "true"
 
-# Telegram chat that receives down/recovered alerts (see setup.mjs).
-# The bot token itself lives in n8n Credentials, never in Git.
-alertChatId: ""
+# Telegram chat that receives down/recovered alerts: n8n/telegramBotChatId.txt
+# (gitignored, rendered into the n8n Secret). Bot token: n8n/telegramBotToken.txt
+# via n8n/setup.mjs -> n8n Credentials, never in Git.
 
 resources:
   requests:

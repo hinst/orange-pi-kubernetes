@@ -25,6 +25,7 @@ const hinstWebsiteRoot = requireDirectory(path.resolve(repoRoot, '..', 'hinst-we
 const frontendRoot = requireDirectory(path.join(hinstWebsiteRoot, 'frontend'));
 const githubIoRoot = requireDirectory(path.resolve(repoRoot, '..', 'hinst.github.io'));
 const prettierServerRoot = requireDirectory(path.resolve(repoRoot, '..', 'prettier-server'));
+const webCounterRoot = requireDirectory(path.resolve(repoRoot, '..', 'web-counter'));
 
 // Local Docker registry on the Orange Pi
 const registry = '192.168.178.29:5000';
@@ -51,6 +52,9 @@ function exec(command, args = [], cwd = repoRoot) {
 
 	exec('docker', ['build', '-t', `${registry}/hinst/prettier-server`, '--progress=plain', '--platform=linux/arm64', '.'], prettierServerRoot);
 	exec('docker', ['push', `${registry}/hinst/prettier-server`], prettierServerRoot);
+
+	// Builds the jar inside Docker (Maven) and pushes to the local registry
+	exec('node', [path.join(webCounterRoot, 'Scripts', 'deploy.mjs')]);
 }();
 
 +function deployKubernetes() {
@@ -81,6 +85,11 @@ function exec(command, args = [], cwd = repoRoot) {
 
 	exec('kubectl', ['rollout', 'restart', 'deployment', '--namespace=default', 'uptime-kuma']);
 	exec('kubectl', ['rollout', 'status', 'deployment/uptime-kuma', '--namespace=default', '--timeout=300s']);
+
+	// web-counter uses SQLite on its own PVC, so it is unaffected by the
+	// PostgreSQL restart above; restart it to pick up the newly pushed image
+	exec('kubectl', ['rollout', 'restart', 'deployment/web-counter', '--namespace=hinst-website']);
+	exec('kubectl', ['rollout', 'status', 'deployment/web-counter', '--namespace=hinst-website', '--timeout=300s']);
 }();
 
 +function deployDynamicFrontend() {

@@ -59,4 +59,4 @@ spec:
               memory: 0
             limits:
               cpu: 1
-              memory: 300Mi
+              memory: 50Mi

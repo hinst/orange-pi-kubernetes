@@ -6,7 +6,7 @@ backupDir="/backups"
 backupsToKeep=4
 
 cd "$backupDir"
-timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+timestamp=$(date -u +%Y-%m-%d_%H-%M-%S)
 backupFile="SolidTime-$timestamp.dump"
 
 # Keep unfinished files out of rotation and clean them up on exit.
@@ -24,7 +24,7 @@ mv -- "$tempFile" "$backupFile"
 
 # Sort timestamped filenames oldest first, regardless of the system locale.
 export LC_ALL=C
-backups=(SolidTime-????????T??????Z.dump)
+backups=(SolidTime-????-??-??_??-??-??.dump)
 fileCount=${#backups[@]}
 
 if (( fileCount > backupsToKeep )); then
@@ -33,4 +33,4 @@ if (( fileCount > backupsToKeep )); then
 fi
 
 # Log the remaining backups and their sizes.
-ls -lh -- SolidTime-????????T??????Z.dump
+ls -lh -- SolidTime-????-??-??_??-??-??.dump

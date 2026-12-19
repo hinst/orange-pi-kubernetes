@@ -24,6 +24,16 @@ Details for individual services live in their chart directories (e.g. [n8n](n8n/
 Custom images are built for ARM64 and pushed to a local Docker registry (`192.168.178.29:5000`).
 Secrets (passwords, tokens) are read by Helm from local files, which are excluded from Git.
 
+## Shared Samba backup script
+
+Helmfile passes [shared/backup-samba.sh](shared/backup-samba.sh) to both `hinst-website-storage` and `solidtime`. Each CronJob sets its own filename prefix, extension, retention and NAS directory. Edit the shared script once and run `helmfile apply` to update both ConfigMaps.
+
+When using Helm directly with Samba enabled, add `--set-file sambaBackupScript=shared/backup-samba.sh` from the repository root. For example, to check both charts locally, run
+
+```sh
+helm lint hinst-website-storage solidtime --set-file sambaBackupScript=shared/backup-samba.sh
+```
+
 ## Website database backups
 
 Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL dump and keeps the latest four archives in `/home/orangepi/App/hinst-website-backups`. Each archive contains `dump.sql`.

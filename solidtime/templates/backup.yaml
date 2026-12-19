@@ -108,6 +108,12 @@ spec:
                   mountPath: /backups
                   readOnly: true
               env:
+                - name: BACKUP_PREFIX
+                  value: "SolidTime-"
+                - name: BACKUP_EXTENSION
+                  value: ".dump"
+                - name: BACKUPS_TO_KEEP
+                  value: "10"
                 - name: RCLONE_CONFIG_NAS_HOST
                   value: "192.168.178.1"
                 - name: SMB_PATH

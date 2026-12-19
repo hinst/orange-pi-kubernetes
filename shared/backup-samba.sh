@@ -1,15 +1,27 @@
 #!/bin/sh
 # shellcheck shell=busybox
 # The rclone container runs this script with BusyBox sh.
-# Verify every local SolidTime dump on SMB before pruning older remote backups.
+# Verify every local dump on SMB before pruning older remote backups.
 set -e  # Exit if a command fails outside a conditional check.
 set -u  # Treat references to unset variables as errors.
 set -o pipefail  # Fail a pipeline if any command in it fails.
 
 export LC_ALL=C  # Sort fixed-width UTC timestamps oldest first.
-backupsToKeep=10
-# Only complete names like SolidTime-2026-12-19_00-46-21.dump qualify for rotation.
-dumpPattern='^SolidTime-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]dump$'
+# Only allow literal filename components in the glob and rotation pattern.
+case "$BACKUP_PREFIX" in
+    ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9_-]*) echo "Invalid BACKUP_PREFIX" >&2; exit 1 ;;
+esac
+case "$BACKUP_EXTENSION" in
+    *[!a-zA-Z0-9.]*|*..*) echo "Invalid BACKUP_EXTENSION" >&2; exit 1 ;;
+    .[a-zA-Z0-9]*) ;;
+    *) echo "Invalid BACKUP_EXTENSION" >&2; exit 1 ;;
+esac
+case "$BACKUPS_TO_KEEP" in
+    ''|0*|*[!0-9]*) echo "Invalid BACKUPS_TO_KEEP" >&2; exit 1 ;;
+esac
+timestampPattern='[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}'
+extensionPattern=$(printf '%s\n' "$BACKUP_EXTENSION" | sed 's/[.]/[.]/g')
+dumpPattern="^${BACKUP_PREFIX}${timestampPattern}${extensionPattern}$"
 
 configure_smb() {
     # Configure rclone's "nas" remote without reading a saved config.
@@ -40,7 +52,7 @@ is_local_dump() {
 remote_has_dump() {
     local file="$1"
     local inventory="$2"
-    # Match the entire filename literally, including the dot in .dump.
+    # Match the entire filename literally.
     printf '%s\n' "$inventory" | grep -Fx "$file" > /dev/null
 }
 
@@ -67,7 +79,7 @@ sync_local_dumps() {
 
     # Cache one listing for all remote_has_dump checks.
     inventory=$(list_remote_dumps)
-    for file in SolidTime-????-??-??_??-??-??.dump; do
+    for file in "$BACKUP_PREFIX"????-??-??_??-??-??"$BACKUP_EXTENSION"; do
         if ! is_local_dump "$file"; then
             continue
         fi
@@ -84,7 +96,7 @@ sync_local_dumps() {
 
     # An empty directory could mean the backup volume is unavailable.
     if [ "$verifiedCount" -eq 0 ]; then
-        echo "No local SolidTime dumps found" >&2
+        echo "No local backups found for $BACKUP_PREFIX" >&2
         exit 1
     fi
 }
@@ -98,7 +110,7 @@ prune_remote_dumps() {
     # shellcheck disable=SC2086
     set -- $inventory
     # $# is the queue length, $1 is the oldest dump, and shift removes it.
-    while [ "$#" -gt "$backupsToKeep" ]; do
+    while [ "$#" -gt "$BACKUPS_TO_KEEP" ]; do
         rclone deletefile "$remote/$1"
         echo "Removed $1"
         shift

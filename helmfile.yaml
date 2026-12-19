@@ -12,6 +12,9 @@ releases:
   chart: hinst-website-storage
   namespace: hinst-website
   installed: true
+  set:
+    - name: sambaBackupScript
+      file: shared/backup-samba.sh
 - name: hinst-website
   chart: hinst-website
   namespace: hinst-website
@@ -45,3 +48,6 @@ releases:
   chart: solidtime
   namespace: default
   installed: true
+  set:
+    - name: sambaBackupScript
+      file: shared/backup-samba.sh

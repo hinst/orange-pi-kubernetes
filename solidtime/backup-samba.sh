@@ -17,12 +17,9 @@ export RCLONE_CONFIG_NAS_PASS
 
 cd /backups
 remote="nas:$SMB_PATH"
+backupsToKeep=10
 # Only complete names like SolidTime-2026-12-19_00-46-21.dump qualify for rotation.
 pattern='^SolidTime-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]dump$'
-
-# Cache the remote filenames in a temporary file and remove it on exit.
-inventory=$(mktemp)
-trap 'rm -f "$inventory"' EXIT
 
 list_dumps() {
     # sed -E enables extended regex syntax. With -n, only matches print (p).
@@ -31,7 +28,8 @@ list_dumps() {
 }
 
 rclone mkdir "$remote"
-list_dumps > "$inventory"
+# Cache the remote filenames in memory for all local lookups.
+inventory=$(list_dumps)
 
 count=0
 for file in SolidTime-????-??-??_??-??-??.dump; do
@@ -40,7 +38,7 @@ for file in SolidTime-????-??-??_??-??-??.dump; do
     printf '%s\n' "$file" | grep -Eq "$pattern" || continue
     count=$((count + 1))
     # grep -Fxq quietly checks for a literal filename on a whole line.
-    if grep -Fxq "$file" "$inventory"; then
+    if printf '%s\n' "$inventory" | grep -Fxq "$file"; then
         # cmp reads the remote bytes from stdin (-). A mismatch stops the
         # script before it can overwrite the existing backup or prune others.
         rclone cat "$remote/$file" | cmp "$file" -
@@ -59,13 +57,14 @@ done
 # Leave the remote backups untouched in that case.
 [ "$count" -gt 0 ] || { echo "No local Solidtime dumps found" >&2; exit 1; }
 
-# Refresh the list after uploads. Keep the 10 newest dumps on SMB independently
-# of local retention. Each line in the inventory represents one remote dump.
-list_dumps > "$inventory"
-excess=$(( $(wc -l < "$inventory") - 10 ))
-while IFS= read -r file && [ "$excess" -gt 0 ]; do
-    # deletefile removes only this single remote file.
-    rclone deletefile "$remote/$file"
-    echo "Removed $file"
-    excess=$((excess - 1))
-done < "$inventory"
+# Refresh after uploads. The pattern excludes whitespace and wildcards, so
+# splitting the list gives one argument per dump, oldest first.
+inventory=$(list_dumps)
+set -- $inventory
+
+# $# counts the remaining dumps. shift moves the next oldest name into $1.
+while [ "$#" -gt "$backupsToKeep" ]; do
+    rclone deletefile "$remote/$1"
+    echo "Removed $1"
+    shift
+done

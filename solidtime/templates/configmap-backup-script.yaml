@@ -5,5 +5,5 @@ metadata:
 data:
   backup.sh: |-
 {{ .Files.Get "backup.sh" | replace "\r\n" "\n" | indent 4 }}
-  backup-smb.sh: |-
-{{ .Files.Get "backup-smb.sh" | replace "\r\n" "\n" | indent 4 }}
+  backup-samba.sh: |-
+{{ .Files.Get "backup-samba.sh" | replace "\r\n" "\n" | indent 4 }}

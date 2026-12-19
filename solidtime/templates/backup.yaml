@@ -92,7 +92,7 @@ spec:
           containers:
             - name: smb
               image: rclone/rclone:1.73.2
-              command: ["/bin/sh", "/script/backup-smb.sh"]
+              command: ["/bin/sh", "/script/backup-samba.sh"]
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true

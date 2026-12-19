@@ -9,7 +9,7 @@ export RCLONE_CONFIG_NAS_PASS
 
 cd /backups
 remote="nas:$SMB_PATH"
-pattern='^solidtime-[0-9]{8}T[0-9]{6}Z[.]dump$'
+pattern='^SolidTime-[0-9]{8}T[0-9]{6}Z[.]dump$'
 inventory=$(mktemp)
 trap 'rm -f "$inventory"' EXIT
 
@@ -20,7 +20,7 @@ list_dumps() {
 rclone mkdir "$remote"
 list_dumps > "$inventory"
 count=0
-for file in solidtime-????????T??????Z.dump; do
+for file in SolidTime-????????T??????Z.dump; do
     [ -f "$file" ] || continue
     printf '%s\n' "$file" | grep -Eq "$pattern" || continue
     count=$((count + 1))

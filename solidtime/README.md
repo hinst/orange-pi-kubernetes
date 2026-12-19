@@ -45,7 +45,7 @@ Open: http://192.168.178.29:30003
 The `solidtime-backup` CronJob runs every Sunday at 03:00 Europe/Berlin,
 after both website backups and outside the daylight saving transition hour.
 It writes PostgreSQL 18 custom-format dumps to
-`/home/orangepi/App/solidtime/backups/solidtime-YYYYMMDDTHHMMSSZ.dump`
+`/home/orangepi/App/solidtime/backups/SolidTime-YYYYMMDDTHHMMSSZ.dump`
 on the Pi. Filenames use UTC. Each run reads back the archive with
 `pg_restore` before publishing it and keeping the four newest dumps.
 Manual runs count toward the same limit.

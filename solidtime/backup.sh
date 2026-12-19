@@ -8,7 +8,7 @@ cd /backups
 tmp=$(mktemp .solidtime-XXXXXXXX)
 trap 'rm -f -- "$tmp"' EXIT
 
-archive="solidtime-$(date -u +%Y%m%dT%H%M%SZ).dump"
+archive="SolidTime-$(date -u +%Y%m%dT%H%M%SZ).dump"
 
 pg_dump \
 	--format=custom \
@@ -23,7 +23,7 @@ mv -- "$tmp" "$archive"
 
 # Sort UTC timestamps oldest first so we can remove all but the newest four.
 export LC_ALL=C
-files=(solidtime-????????T??????Z.dump)
+files=(SolidTime-????????T??????Z.dump)
 file_count=${#files[@]}
 keep=4
 
@@ -32,4 +32,4 @@ if (( file_count > keep )); then
 fi
 
 # Log the remaining archives and their sizes.
-ls -lh -- solidtime-????????T??????Z.dump
+ls -lh -- SolidTime-????????T??????Z.dump

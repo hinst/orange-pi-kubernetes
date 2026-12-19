@@ -56,6 +56,7 @@ Check the schedule, recent jobs and logs with
 kubectl -n default get cronjob solidtime-backup
 kubectl -n default get jobs --sort-by=.metadata.creationTimestamp
 kubectl -n default logs job/<backup-job-name> -c backup
+kubectl -n default logs job/<backup-job-name> -c smb
 ```
 
 For an extra backup, use a unique job name with
@@ -77,14 +78,16 @@ disk with production until copied to the NAS.
 
 ### SMB copy
 
-The independent `solidtime-backup-smb` CronJob runs Sundays at 04:00
-Europe/Berlin. It reads the local directory read-only and copies missing
+With SMB enabled, the same Job runs `prepare-directory` and `backup` as
+init containers. Only after the local dump succeeds does the `smb`
+container mount the local directory read-only and copy missing
 dumps to `\\192.168.178.1\fritz.nas\VendorC-ProductCode-01\orange-pi-backups\solidtime`.
 It compares each copy byte for byte with the local dump and keeps the ten
 newest matching UTC filenames. A mismatch fails the job before pruning.
 An outage lasting more than four weekly backups can leave gaps on the NAS.
-Monitor both jobs separately. A successful copy can include only older
-dumps if the local job failed. The NAS stores unencrypted PostgreSQL dumps.
+An SMB failure leaves the local dump intact. Kubernetes retries the failed
+container in the same Pod. If retries are exhausted, the Job fails.
+The NAS stores unencrypted PostgreSQL dumps.
 
 To enable SMB, put the username in `solidtime/smbUsername.txt` and the
 password in `solidtime/smbPassword.txt` (Git-ignored, UTF-8 without BOM,
@@ -101,15 +104,6 @@ them in release history. Keep both files for future deployments. To rotate
 credentials, edit them and redeploy. If both are missing or empty, Helm
 omits the SMB resources and local backups continue. Providing only one
 credential causes rendering to fail.
-
-To copy existing dumps immediately and check the result, run
-
-```powershell
-$job = "solidtime-smb-$(Get-Date -Format yyyyMMddHHmmss)"
-kubectl --context orange-pi -n default create job $job --from=cronjob/solidtime-backup-smb
-kubectl --context orange-pi -n default wait --for=condition=complete "job/$job" --timeout=16m
-kubectl --context orange-pi -n default logs "job/$job"
-```
 
 ## Notes
 

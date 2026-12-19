@@ -1,3 +1,16 @@
+{{- $username := .Files.Get "smbUsername.txt" | trim -}}
+{{- $password := .Files.Get "smbPassword.txt" | trimAll "\r\n" -}}
+{{- $smb := or $username $password -}}
+{{- if $smb }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: solidtime-backup-smb
+data:
+  username: {{ required "Provide solidtime/smbUsername.txt" $username | b64enc | quote }}
+  password: {{ required "Provide solidtime/smbPassword.txt" $password | b64enc | quote }}
+---
+{{ end -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -17,7 +30,7 @@ spec:
       template:
         spec:
           automountServiceAccountToken: false
-          restartPolicy: Never
+          restartPolicy: OnFailure
           volumes:
             - name: script
               configMap:
@@ -34,7 +47,9 @@ spec:
               volumeMounts:
                 - name: backups
                   mountPath: /backups
+{{- if not $smb }}
           containers:
+{{- end }}
             - name: backup
               image: postgres:18
               securityContext:
@@ -73,3 +88,45 @@ spec:
                 limits:
                   memory: 128Mi
                   cpu: 500m
+{{- if $smb }}
+          containers:
+            - name: smb
+              image: rclone/rclone:1.73.2
+              command: ["/bin/sh", "/script/backup-smb.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                  readOnly: true
+              env:
+                - name: RCLONE_CONFIG_NAS_HOST
+                  value: "192.168.178.1"
+                - name: SMB_PATH
+                  value: "fritz.nas/VendorC-ProductCode-01/orange-pi-backups/solidtime"
+                - name: RCLONE_CONFIG_NAS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: solidtime-backup-smb
+                      key: username
+                - name: SMB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: solidtime-backup-smb
+                      key: password
+              resources:
+                requests:
+                  memory: 32Mi
+                  cpu: 10m
+                limits:
+                  memory: 128Mi
+                  cpu: 500m
+{{- end }}

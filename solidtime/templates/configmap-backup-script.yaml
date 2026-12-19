@@ -4,4 +4,6 @@ metadata:
   name: solidtime-backup-script
 data:
   backup.sh: |-
-{{ .Files.Get "backup.sh" | indent 4 }}
+{{ .Files.Get "backup.sh" | replace "\r\n" "\n" | indent 4 }}
+  backup-smb.sh: |-
+{{ .Files.Get "backup-smb.sh" | replace "\r\n" "\n" | indent 4 }}

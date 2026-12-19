@@ -24,6 +24,14 @@ Details for individual services live in their chart directories (e.g. [n8n](n8n/
 Custom images are built for ARM64 and pushed to a local Docker registry (`192.168.178.29:5000`).
 Secrets (passwords, tokens) are read by Helm from local files, which are excluded from Git.
 
+## Website database backups
+
+Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL dump and keeps the latest four archives in `/home/orangepi/App/hinst-website-backups`. Each archive contains `dump.sql`.
+
+For Samba replication, put the NAS username and password in the Git-ignored files `hinst-website-storage/smbUsername.txt` and `hinst-website-storage/smbPassword.txt` before deploying. Deploying with neither credential disables replication. Supplying just one credential fails chart rendering.
+
+The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local archives with the remote bytes before pruning the NAS folder to the newest 10 matching archives. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again.
+
 ## Deploy
 
 ```bat

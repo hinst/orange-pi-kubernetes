@@ -4,4 +4,6 @@ metadata:
   name: hinst-website-backup-script
 data:
   backup.sh: |-
-{{ .Files.Get "backup.sh" | indent 4 }}
+{{ .Files.Get "backup.sh" | replace "\r\n" "\n" | indent 4 }}
+  backup-samba.sh: |-
+{{ .Files.Get "backup-samba.sh" | replace "\r\n" "\n" | indent 4 }}

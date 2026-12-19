@@ -1,3 +1,16 @@
+{{- $username := .Files.Get "smbUsername.txt" | trim -}}
+{{- $password := .Files.Get "smbPassword.txt" | trimAll "\r\n" -}}
+{{- $smb := or $username $password -}}
+{{- if $smb }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hinst-website-backup-smb
+data:
+  username: {{ required "Provide hinst-website-storage/smbUsername.txt" $username | b64enc | quote }}
+  password: {{ required "Provide hinst-website-storage/smbPassword.txt" $password | b64enc | quote }}
+---
+{{ end -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -11,6 +24,7 @@ spec:
       backoffLimit: 0
       template:
         spec:
+          automountServiceAccountToken: false
           restartPolicy: Never
           volumes:
             - name: script
@@ -19,7 +33,11 @@ spec:
             - name: backup
               persistentVolumeClaim:
                 claimName: hinst-website-backups
+          {{- if $smb }}
+          initContainers:
+          {{- else }}
           containers:
+          {{- end }}
             - name: hinst-website-backup
               image: postgres:19
               securityContext:
@@ -46,3 +64,45 @@ spec:
                 limits:
                   cpu: "1"
                   memory: 1Gi
+          {{- if $smb }}
+          containers:
+            - name: smb
+              image: rclone/rclone:1.73.2
+              command: ["/bin/sh", "/script/backup-samba.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: backup
+                  mountPath: /backups
+                  readOnly: true
+              env:
+                - name: RCLONE_CONFIG_NAS_HOST
+                  value: "192.168.178.1"
+                - name: SMB_PATH
+                  value: "fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website"
+                - name: RCLONE_CONFIG_NAS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: hinst-website-backup-smb
+                      key: username
+                - name: SMB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: hinst-website-backup-smb
+                      key: password
+              resources:
+                requests:
+                  memory: 32Mi
+                  cpu: 10m
+                limits:
+                  memory: 128Mi
+                  cpu: 500m
+          {{- end }}

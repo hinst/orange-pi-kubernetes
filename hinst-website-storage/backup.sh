@@ -1,28 +1,45 @@
 #!/bin/bash
-set -ex
+set -e  # Exit if a command fails outside a conditional check.
+set -u  # Treat references to unset variables as errors.
+
 backupDir="/data/hinst-website-backups"
 backupsToKeep=4
 
-# Save new backup
 cd "$backupDir"
-echo "Dumping SQL"
-pg_dump --dbname=hinst-website \
-	--host postgre-sql.default.svc --port 5432 --username hinst_website \
-	--file=dump.sql --clean --if-exists --verbose
+timestamp=$(date -u +%Y-%m-%d_%H-%M-%S)
+backupFile="backup_$timestamp.tar.gz"
 
-dateTimeString="$(date +%Y-%m-%d_%H-%M-%S)"
-backupFile="$backupDir/backup_$dateTimeString.tar.gz"
-echo "Compressing $backupFile"
-tar --create --auto-compress --file="$backupFile" dump.sql
-rm dump.sql
+# Keep unfinished files out of rotation and clean them up on exit.
+tempDir=$(mktemp -d .hinst-website-XXXXXXXX)
+cleanup() {
+	rm -f -- "$tempDir/dump.sql" "$tempDir/$backupFile"
+	rmdir -- "$tempDir"
+}
+trap cleanup EXIT
 
-# Delete old backups
-mapfile -t filesToRemove < <(find "$backupDir" -maxdepth 1 -type f | sort | head -n -$backupsToKeep)
-for fileToRemove in "${filesToRemove[@]}"
-do
-	echo "Removing old backup: $fileToRemove"
-	rm "$fileToRemove"
-done
+echo "Creating $backupFile"
+pg_dump \
+	--dbname=hinst-website \
+	--host=postgre-sql.default.svc \
+	--port=5432 \
+	--username=hinst_website \
+	--clean --if-exists \
+	--file="$tempDir/dump.sql"
 
-echo "$(date) Completed"
-ls -l -h "$backupDir"
+# Keep dump.sql at the archive root and verify it before publishing.
+tar --create --gzip --file="$tempDir/$backupFile" --directory="$tempDir" dump.sql
+tar --compare --gzip --file="$tempDir/$backupFile" --directory="$tempDir" dump.sql
+mv -- "$tempDir/$backupFile" "$backupFile"
+
+# Sort timestamped filenames oldest first, regardless of the system locale.
+export LC_ALL=C
+backups=(backup_????-??-??_??-??-??.tar.gz)
+fileCount=${#backups[@]}
+
+if (( fileCount > backupsToKeep )); then
+	backupsToRemove=$((fileCount - backupsToKeep))
+	rm -- "${backups[@]:0:backupsToRemove}"
+fi
+
+# Log the remaining backups and their sizes.
+ls -lh -- backup_????-??-??_??-??-??.tar.gz

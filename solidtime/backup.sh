@@ -2,34 +2,35 @@
 set -e  # Exit if a command fails outside a conditional check.
 set -u  # Treat references to unset variables as errors.
 
-cd /backups
+backupDir="/backups"
+backupsToKeep=4
 
-# Keep incomplete dumps out of rotation and clean them up on exit.
-tmp=$(mktemp .solidtime-XXXXXXXX)
-trap 'rm -f -- "$tmp"' EXIT
+cd "$backupDir"
+timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+backupFile="SolidTime-$timestamp.dump"
 
-archive="SolidTime-$(date -u +%Y%m%dT%H%M%SZ).dump"
+# Keep unfinished files out of rotation and clean them up on exit.
+tempFile=$(mktemp .solidtime-XXXXXXXX)
+trap 'rm -f -- "$tempFile"' EXIT
 
+echo "Creating $backupFile"
 pg_dump \
 	--format=custom \
-	--file="$tmp"
+	--file="$tempFile"
 
-# Read and decompress the entire dump before giving it its final name.
-pg_restore \
-	--file=/dev/null \
-	"$tmp"
+# Read and decompress the entire dump before publishing it.
+pg_restore --file=/dev/null "$tempFile"
+mv -- "$tempFile" "$backupFile"
 
-mv -- "$tmp" "$archive"
-
-# Sort UTC timestamps oldest first so we can remove all but the newest four.
+# Sort timestamped filenames oldest first, regardless of the system locale.
 export LC_ALL=C
-files=(SolidTime-????????T??????Z.dump)
-file_count=${#files[@]}
-keep=4
+backups=(SolidTime-????????T??????Z.dump)
+fileCount=${#backups[@]}
 
-if (( file_count > keep )); then
-	rm -- "${files[@]:0:file_count-keep}"
+if (( fileCount > backupsToKeep )); then
+	backupsToRemove=$((fileCount - backupsToKeep))
+	rm -- "${backups[@]:0:backupsToRemove}"
 fi
 
-# Log the remaining archives and their sizes.
+# Log the remaining backups and their sizes.
 ls -lh -- SolidTime-????????T??????Z.dump

@@ -1,4 +1,6 @@
 #!/bin/sh
+# shellcheck shell=busybox
+# The rclone container runs this script with BusyBox sh.
 # Verify every local SolidTime dump on SMB before pruning older remote backups.
 set -e  # Exit if a command fails outside a conditional check.
 set -u  # Treat references to unset variables as errors.
@@ -82,7 +84,7 @@ sync_local_dumps() {
 
     # An empty directory could mean the backup volume is unavailable.
     if [ "$verifiedCount" -eq 0 ]; then
-        echo "No local Solidtime dumps found" >&2
+        echo "No local SolidTime dumps found" >&2
         exit 1
     fi
 }
@@ -93,6 +95,7 @@ prune_remote_dumps() {
 
     # Use this function's arguments as a queue, oldest first. Splitting is
     # safe because dumpPattern excludes whitespace and wildcard characters.
+    # shellcheck disable=SC2086
     set -- $inventory
     # $# is the queue length, $1 is the oldest dump, and shift removes it.
     while [ "$#" -gt "$backupsToKeep" ]; do

@@ -40,6 +40,41 @@ Open: http://192.168.178.29:30003
    and change it in the user settings. Super admins (see `superAdmins`) can
    also manage users in the /admin panel.
 
+## Database backups
+
+The `solidtime-backup` CronJob runs every Sunday at 03:00 Europe/Berlin,
+after both website backups and outside the daylight saving transition hour.
+It writes PostgreSQL 18 custom-format dumps to
+`/home/orangepi/App/solidtime/backups/solidtime-YYYYMMDDTHHMMSSZ.dump`
+on the Pi. Filenames use UTC. Each run reads back the archive with
+`pg_restore` before publishing it and keeping the four newest dumps.
+Manual runs count toward the same limit.
+
+Check the schedule, recent jobs and logs with
+
+```sh
+kubectl -n default get cronjob solidtime-backup
+kubectl -n default get jobs --sort-by=.metadata.creationTimestamp
+kubectl -n default logs job/<backup-job-name> -c backup
+```
+
+For an extra backup, use a unique job name with
+`kubectl -n default create job <unique-name> --from=cronjob/solidtime-backup`.
+Avoid running it alongside the scheduled job.
+
+To test recovery, use a separate PostgreSQL 18 instance. Create an empty
+database owned by the restore user, then run the following against that
+instance with the chosen dump available locally.
+
+```sh
+pg_restore --exit-on-error --no-owner --no-acl -h <test-host> -U <restore-user> -d <empty-database> <archive.dump>
+```
+
+Verify time entry counts and recent dates before using restored data.
+For application recovery, preserve the original app and Passport keys
+separately. The dumps exclude keys and uploaded files. They share the Pi's
+disk with production and cannot protect against loss of that disk.
+
 ## Notes
 
 * **Single worker**: FrankenPHP is pinned to 1 worker via a ConfigMap override

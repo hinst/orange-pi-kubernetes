@@ -1,0 +1,88 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: solidtime-backup
+spec:
+  # 02:00 is skipped or repeated on daylight saving transitions.
+  schedule: "0 3 * * SUN"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 43200
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          volumes:
+            - name: backups
+              hostPath:
+                path: /home/orangepi/App/solidtime/backups
+                type: DirectoryOrCreate
+          # Kubelet creates hostPath directories as root.
+          initContainers:
+            - name: prepare-directory
+              image: postgres:18
+              command: ["install", "-d", "-m", "0700", "-o", "1000", "-g", "1000", "/backups"]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          containers:
+            - name: backup
+              image: postgres:18
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              env:
+                - name: PGHOST
+                  value: {{ .Values.db.host | quote }}
+                - name: PGPORT
+                  value: {{ .Values.db.port | quote }}
+                - name: PGUSER
+                  value: {{ .Values.db.username | quote }}
+                - name: PGDATABASE
+                  value: {{ .Values.db.database | quote }}
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: solidtime
+                      key: DB_PASSWORD
+              command:
+                - bash
+                - -ec
+                - |
+                  set -u
+                  umask 077
+                  cd /backups
+                  tmp=$(mktemp .solidtime-XXXXXXXX)
+                  trap 'rm -f -- "$tmp"' EXIT
+                  archive="solidtime-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  pg_dump --format=custom --file="$tmp"
+                  # Read and decompress every section before rotating older dumps.
+                  pg_restore --file=/dev/null "$tmp"
+                  mv -- "$tmp" "$archive"
+                  export LC_ALL=C
+                  files=(solidtime-????????T??????Z.dump)
+                  keep=4
+                  if (( ${#files[@]} > keep )); then
+                    rm -- "${files[@]:0:${#files[@]}-keep}"
+                  fi
+                  ls -lh -- solidtime-????????T??????Z.dump
+              resources:
+                requests:
+                  memory: 16Mi
+                  cpu: 10m
+                limits:
+                  memory: 128Mi
+                  cpu: 500m

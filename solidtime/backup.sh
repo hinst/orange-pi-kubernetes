@@ -1,5 +1,6 @@
 #!/bin/bash
-set -eu
+set -e  # Exit if a command fails outside a conditional check.
+set -u  # Treat references to unset variables as errors.
 
 cd /backups
 
@@ -23,10 +24,11 @@ mv -- "$tmp" "$archive"
 # Sort UTC timestamps oldest first so we can remove all but the newest four.
 export LC_ALL=C
 files=(solidtime-????????T??????Z.dump)
+file_count=${#files[@]}
 keep=4
 
-if (( ${#files[@]} > keep )); then
-	rm -- "${files[@]:0:${#files[@]}-keep}"
+if (( file_count > keep )); then
+	rm -- "${files[@]:0:file_count-keep}"
 fi
 
 # Log the remaining archives and their sizes.

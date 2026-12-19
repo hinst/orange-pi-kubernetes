@@ -1,8 +1,6 @@
 #!/bin/bash
 set -eu
 
-# Only the backup user should be able to read new dumps.
-umask 077
 cd /backups
 
 # Keep incomplete dumps out of rotation and clean them up on exit.

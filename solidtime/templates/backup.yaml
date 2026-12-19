@@ -42,7 +42,7 @@ spec:
           # Kubelet creates hostPath directories as root.
           initContainers:
             - name: prepare-directory
-              image: postgres:18
+              image: postgres:19
               command: ["install", "-d", "-m", "0700", "-o", "1000", "-g", "1000", "/backups"]
               volumeMounts:
                 - name: backups
@@ -51,7 +51,7 @@ spec:
           containers:
 {{- end }}
             - name: backup
-              image: postgres:18
+              image: postgres:19
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true

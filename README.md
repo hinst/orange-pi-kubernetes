@@ -10,7 +10,7 @@ All services are packaged as Helm charts and deployed together with [Helmfile](h
 | `web-router` | Traefik IngressRoutes with middlewares: rate limiting, compression, basic auth |
 | `hinst-website` | My personal website ([source](https://github.com/hinst/hinst-website), Go + React), a daily update CronJob, a manual migration Job |
 | `hinst-website-storage` | Persistent volumes, weekly `pg_dump` backups with rotation, Git history of the website data, Gitweb UI |
-| [`postgre-sql`](postgre-sql/README.md) | PostgreSQL 18, tuned for low memory |
+| [`postgre-sql`](postgre-sql/README.md) | PostgreSQL 19, tuned for low memory |
 | `web-counter` | Small visitor counter service |
 | `prettier-server` | Code formatting service (Bun.js) |
 | `uptime-kuma` | Uptime monitoring |

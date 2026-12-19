@@ -44,7 +44,7 @@ Open: http://192.168.178.29:30003
 
 The `solidtime-backup` CronJob runs every Sunday at 03:00 Europe/Berlin,
 after both website backups and outside the daylight saving transition hour.
-It writes PostgreSQL 18 custom-format dumps to
+It writes PostgreSQL 19 custom-format dumps to
 `/home/orangepi/App/solidtime/backups/SolidTime-YYYY-MM-DD_HH-MM-SS.dump`
 on the Pi. Filenames use UTC. Each run reads back the archive with
 `pg_restore` before publishing it and keeping the four newest dumps.
@@ -63,7 +63,7 @@ For an extra backup, use a unique job name with
 `kubectl -n default create job <unique-name> --from=cronjob/solidtime-backup`.
 Avoid running it alongside the scheduled job.
 
-To test recovery, use a separate PostgreSQL 18 instance. Create an empty
+To test recovery, use a separate PostgreSQL 19 instance. Create an empty
 database owned by the restore user, then run the following against that
 instance with the chosen dump available locally.
 

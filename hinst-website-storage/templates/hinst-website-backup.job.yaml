@@ -21,7 +21,7 @@ spec:
                 claimName: hinst-website-backups
           containers:
             - name: hinst-website-backup
-              image: postgres:18
+              image: postgres:19
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true

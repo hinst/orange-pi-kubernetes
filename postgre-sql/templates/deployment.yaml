@@ -23,7 +23,7 @@ spec:
             claimName: postgre-sql
       containers:
         - name: postgre-sql
-          image: postgres:18
+          image: postgres:19
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

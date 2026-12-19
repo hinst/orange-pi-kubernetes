@@ -73,7 +73,43 @@ pg_restore --exit-on-error --no-owner --no-acl -h <test-host> -U <restore-user> 
 Verify time entry counts and recent dates before using restored data.
 For application recovery, preserve the original app and Passport keys
 separately. The dumps exclude keys and uploaded files. They share the Pi's
-disk with production and cannot protect against loss of that disk.
+disk with production until copied to the NAS.
+
+### SMB copy
+
+The independent `solidtime-backup-smb` CronJob runs Sundays at 04:00
+Europe/Berlin. It reads the local directory read-only and copies missing
+dumps to `\\192.168.178.1\fritz.nas\VendorC-ProductCode-01\orange-pi-backups\solidtime`.
+It compares each copy byte for byte with the local dump and keeps the ten
+newest matching UTC filenames. A mismatch fails the job before pruning.
+An outage lasting more than four weekly backups can leave gaps on the NAS.
+Monitor both jobs separately. A successful copy can include only older
+dumps if the local job failed. The NAS stores unencrypted PostgreSQL dumps.
+
+To enable SMB, put the username in `solidtime/smbUsername.txt` and the
+password in `solidtime/smbPassword.txt` (Git-ignored, UTF-8 without BOM,
+one value per file). The account needs
+read, write, rename and delete access in the destination directory.
+Run in PowerShell from the repository root with the orange-pi context
+
+```powershell
+helmfile --kube-context orange-pi -l name=solidtime apply
+```
+
+Helm reads both files into the `solidtime-backup-smb` Secret and stores
+them in release history. Keep both files for future deployments. To rotate
+credentials, edit them and redeploy. If both are missing or empty, Helm
+omits the SMB resources and local backups continue. Providing only one
+credential causes rendering to fail.
+
+To copy existing dumps immediately and check the result, run
+
+```powershell
+$job = "solidtime-smb-$(Get-Date -Format yyyyMMddHHmmss)"
+kubectl --context orange-pi -n default create job $job --from=cronjob/solidtime-backup-smb
+kubectl --context orange-pi -n default wait --for=condition=complete "job/$job" --timeout=16m
+kubectl --context orange-pi -n default logs "job/$job"
+```
 
 ## Notes
 

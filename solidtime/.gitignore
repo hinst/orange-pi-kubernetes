@@ -2,3 +2,5 @@
 /passportPrivateKey.txt
 /passportPublicKey.txt
 /dbPassword.txt
+/smbUsername.txt
+/smbPassword.txt

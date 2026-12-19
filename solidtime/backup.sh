@@ -10,7 +10,7 @@ timestamp=$(date -u +%Y-%m-%d_%H-%M-%S)
 backupFile="SolidTime-$timestamp.dump"
 
 # Keep unfinished files out of rotation and clean them up on exit.
-tempFile=$(mktemp .solidtime-XXXXXXXX)
+tempFile=$(mktemp .SolidTime-XXXXXXXX)
 trap 'rm -f -- "$tempFile"' EXIT
 
 echo "Creating $backupFile"

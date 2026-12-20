@@ -42,6 +42,21 @@ For Samba replication, put the NAS username and password in the Git-ignored file
 
 The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local archives with the remote bytes before pruning the NAS folder to the newest 10 matching archives. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again.
 
+## Website Git history backups
+
+Every Sunday at 01:00 (cluster time), `hinst-website-history-backup` exports the website data and commits changes to the local Git repository. Without website Samba credentials, the job ends here.
+
+With Samba enabled, the next init container uses `tar -czf` to archive the whole repository, including `.git` and the working tree. The final container uses rclone to upload and verify the archive. It retains the newest 10 `history_*.tar.gz` files in `orange-pi-backups/hinst-website-history`. Older Git bundles are left untouched. If replication fails, rerun the job to create a fresh archive.
+
+To restore, copy an archive from the NAS to a local file named `history.tar.gz` and run the following in a fresh directory.
+
+```sh
+mkdir restored-history
+tar -xzf history.tar.gz -C restored-history
+git -C restored-history fsck --full
+git -C restored-history log -1
+```
+
 ## Deploy
 
 ```bat

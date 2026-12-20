@@ -4,4 +4,4 @@ metadata:
   name: commit-history-script
 data:
   commit-history.sh: |-
-{{ .Files.Get "commit-history.sh" | indent 4 }}
+{{ .Files.Get "commit-history.sh" | replace "\r\n" "\n" | indent 4 }}

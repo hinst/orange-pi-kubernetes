@@ -1,0 +1,5 @@
+apiVersion: v2
+name: backup-samba
+description: Shared Samba backup script for the backup CronJobs
+type: application
+version: 0.1.0

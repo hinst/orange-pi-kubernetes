@@ -26,12 +26,14 @@ Secrets (passwords, tokens) are read by Helm from local files, which are exclude
 
 ## Shared Samba backup script
 
-Helmfile passes [shared/backup-samba.sh](shared/backup-samba.sh) to both `hinst-website-storage` and `solidtime`. Each CronJob sets its own filename prefix, extension, retention and NAS directory. Edit the shared script once and run `helmfile apply` to update both ConfigMaps.
+The [shared chart](shared/Chart.yaml) packages [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and in `hinst-website` for the two website backup jobs. Each Samba container mounts its namespace's ConfigMap read-only at `/script` and sets its own filename prefix, extension, retention and NAS directory.
 
-When using Helm directly with Samba enabled, add `--set-file sambaBackupScript=shared/backup-samba.sh` from the repository root. For example, to check both charts locally, run
+Run `helmfile apply` to deploy the charts in dependency order. When selecting a single application, use `--include-needs` to include its ConfigMap. To update just the script in both namespaces after the initial deployment, run `helmfile -l name=backup-samba apply`.
+
+To check the charts locally, run
 
 ```sh
-helm lint hinst-website-storage solidtime --set-file sambaBackupScript=shared/backup-samba.sh
+helm lint shared hinst-website-storage solidtime
 ```
 
 ## Website database backups

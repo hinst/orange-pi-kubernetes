@@ -15,9 +15,11 @@ spec:
           restartPolicy: Never
           automountServiceAccountToken: false
           volumes:
-            - name: script
+          {{- if $smb }}
+            - name: samba-script
               configMap:
-                name: hinst-website-backup-script
+                name: backup-samba
+          {{- end }}
             - name: backup
               emptyDir: {}
             - name: commit-history-script
@@ -145,7 +147,7 @@ spec:
                 capabilities:
                   drop: ["ALL"]
               volumeMounts:
-                - name: script
+                - name: samba-script
                   mountPath: /script
                   readOnly: true
                 - name: backup

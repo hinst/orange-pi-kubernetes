@@ -35,6 +35,11 @@ spec:
             - name: script
               configMap:
                 name: solidtime-backup-script
+{{- if $smb }}
+            - name: samba-script
+              configMap:
+                name: backup-samba
+{{- end }}
             - name: backups
               hostPath:
                 path: /home/orangepi/App/solidtime/backups
@@ -101,7 +106,7 @@ spec:
                 capabilities:
                   drop: ["ALL"]
               volumeMounts:
-                - name: script
+                - name: samba-script
                   mountPath: /script
                   readOnly: true
                 - name: backups

@@ -8,13 +8,22 @@ releases:
   namespace: kubernetes-dashboard
   installed: true
 
+# Each backup Pod needs the script ConfigMap in its own namespace.
+- name: backup-samba
+  chart: shared
+  namespace: default
+  installed: true
+- name: backup-samba
+  chart: shared
+  namespace: hinst-website
+  installed: true
+
 - name: hinst-website-storage
   chart: hinst-website-storage
   namespace: hinst-website
   installed: true
-  set:
-    - name: sambaBackupScript
-      file: shared/backup-samba.sh
+  needs:
+    - hinst-website/backup-samba
 - name: hinst-website
   chart: hinst-website
   namespace: hinst-website
@@ -48,6 +57,5 @@ releases:
   chart: solidtime
   namespace: default
   installed: true
-  set:
-    - name: sambaBackupScript
-      file: shared/backup-samba.sh
+  needs:
+    - default/backup-samba

@@ -93,16 +93,17 @@ To enable SMB, put the username in `solidtime/smbUsername.txt` and the
 password in `solidtime/smbPassword.txt` (Git-ignored, UTF-8 without BOM,
 one value per file). The account needs
 read, write, rename and delete access in the destination directory.
-Run in PowerShell from the repository root with the orange-pi context
+Deploy Solidtime with the shared `backup-samba` ConfigMap in `default`
+by running this command from the repository root.
 
 ```powershell
-helmfile --kube-context orange-pi -l name=solidtime apply
+helmfile --kube-context orange-pi -l name=solidtime apply --include-needs
 ```
 
 Helm reads both files into the `solidtime-backup-smb` Secret and stores
 them in release history. Keep both files for future deployments. To rotate
 credentials, edit them and redeploy. If both are missing or empty, Helm
-omits the SMB resources and local backups continue. Providing only one
+omits the SMB Secret, container and script mount. Local backups continue. Providing only one
 credential causes rendering to fail.
 
 ## Notes

@@ -30,6 +30,11 @@ spec:
             - name: script
               configMap:
                 name: hinst-website-backup-script
+          {{- if $smb }}
+            - name: samba-script
+              configMap:
+                name: backup-samba
+          {{- end }}
             - name: backup
               persistentVolumeClaim:
                 claimName: hinst-website-backups
@@ -77,7 +82,7 @@ spec:
                 capabilities:
                   drop: ["ALL"]
               volumeMounts:
-                - name: script
+                - name: samba-script
                   mountPath: /script
                   readOnly: true
                 - name: backup

@@ -5,7 +5,3 @@ metadata:
 data:
   backup.sh: |-
 {{ .Files.Get "backup.sh" | replace "\r\n" "\n" | indent 4 }}
-  {{- if or (.Files.Get "smbUsername.txt" | trim) (.Files.Get "smbPassword.txt" | trimAll "\r\n") }}
-  backup-samba.sh: |-
-{{ required "Script file is required" .Values.sambaBackupScript | replace "\r\n" "\n" | indent 4 }}
-  {{- end }}

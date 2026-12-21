@@ -102,8 +102,8 @@ spec:
                   cpu: "1"
                   memory: 1Gi
 
-            - name: 3-gzip
-              image: alpine
+            - name: 3-git-bundle
+              image: alpine/git
               securityContext:
                 allowPrivilegeEscalation: false
                 runAsNonRoot: true
@@ -112,8 +112,9 @@ spec:
               command: ["/bin/sh", "-ec"]
               args:
                 - |
-                  test -f /history/.git/HEAD
-                  tar -czf "/backups/history_$(date -u +%Y-%m-%d_%H-%M-%S).tar.gz" -C /history .
+                  bundle="/backups/history_$(date -u +%Y-%m-%d_%H-%M-%S).bundle"
+                  git -C /history bundle create "$bundle" --all
+                  git -C /history bundle verify "$bundle"
               volumeMounts:
                 - name: history
                   mountPath: /history
@@ -125,7 +126,7 @@ spec:
                   memory: 16Mi
                   cpu: 10m
                 limits:
-                  memory: 128Mi
+                  memory: 1Gi
                   cpu: "1"
 
           containers:
@@ -150,7 +151,7 @@ spec:
                 - name: BACKUP_PREFIX
                   value: "history_"
                 - name: BACKUP_EXTENSION
-                  value: ".tar.gz"
+                  value: ".bundle"
                 - name: BACKUPS_TO_KEEP
                   value: "10"
                 - name: RCLONE_CONFIG_NAS_HOST

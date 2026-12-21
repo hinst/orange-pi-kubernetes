@@ -48,13 +48,14 @@ The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-Pro
 
 Every Sunday at 01:00 (cluster time), `hinst-website-history-backup` exports the website data and commits changes to the local Git repository.
 
-The next init container uses `tar -czf` to archive the whole repository, including `.git` and the working tree. The final container uses rclone to upload and verify the archive. It retains the newest 10 `history_*.tar.gz` files in `orange-pi-backups/hinst-website-history`. Older Git bundles are left untouched. If replication fails, rerun the job to create a fresh archive.
+The next init container creates and verifies a standalone Git bundle with `git bundle create --all`. It includes all branches, tags and reachable history. Uncommitted files, repository configuration and hooks are excluded.
 
-To restore, copy an archive from the NAS to a local file named `history.tar.gz` and run the following in a fresh directory.
+The final container uses rclone to upload and verify the bundle. It retains the newest 10 timestamped `history_*.bundle` files in `orange-pi-backups/hinst-website-history`, including any older bundles matching that pattern. Existing `.tar.gz` archives are left untouched. If replication fails, rerun the job to create a fresh bundle.
+
+To restore, copy a bundle from the NAS to a local file named `history.bundle` and run the following in a fresh directory.
 
 ```sh
-mkdir restored-history
-tar -xzf history.tar.gz -C restored-history
+git clone history.bundle restored-history
 git -C restored-history fsck --full
 git -C restored-history log -1
 ```

@@ -160,12 +160,12 @@ spec:
                 - name: RCLONE_CONFIG_NAS_USER
                   valueFrom:
                     secretKeyRef:
-                      name: hinst-website-backup-smb
+                      name: backup-samba
                       key: username
                 - name: SMB_PASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: hinst-website-backup-smb
+                      name: backup-samba
                       key: password
               resources:
                 requests:

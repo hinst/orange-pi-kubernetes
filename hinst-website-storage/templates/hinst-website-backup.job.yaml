@@ -1,13 +1,3 @@
-{{- $username := .Files.Get "smbUsername.txt" | trim -}}
-{{- $password := .Files.Get "smbPassword.txt" | trimAll "\r\n" -}}
-apiVersion: v1
-kind: Secret
-metadata:
-  name: hinst-website-backup-smb
-data:
-  username: {{ required "Provide hinst-website-storage/smbUsername.txt" $username | b64enc | quote }}
-  password: {{ required "Provide hinst-website-storage/smbPassword.txt" $password | b64enc | quote }}
----
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -92,12 +82,12 @@ spec:
                 - name: RCLONE_CONFIG_NAS_USER
                   valueFrom:
                     secretKeyRef:
-                      name: hinst-website-backup-smb
+                      name: backup-samba
                       key: username
                 - name: SMB_PASSWORD
                   valueFrom:
                     secretKeyRef:
-                      name: hinst-website-backup-smb
+                      name: backup-samba
                       key: password
               resources:
                 requests:

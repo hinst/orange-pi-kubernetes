@@ -6,3 +6,13 @@ metadata:
 data:
   backup-samba.sh: |-
 {{ required "backup-samba.sh is required" (.Files.Get "backup-samba.sh") | replace "\r\n" "\n" | indent 4 }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backup-samba
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+data:
+  username: {{ required "Provide shared/smbUsername.txt" (.Files.Get "smbUsername.txt" | trim) | b64enc | quote }}
+  password: {{ required "Provide shared/smbPassword.txt" (.Files.Get "smbPassword.txt" | trimAll "\r\n") | b64enc | quote }}

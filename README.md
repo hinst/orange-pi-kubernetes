@@ -28,7 +28,9 @@ Secrets (passwords, tokens) are read by Helm from local files, which are exclude
 
 The [shared chart](shared/Chart.yaml) packages [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and in `hinst-website` for the two website backup jobs. Each Samba container mounts its namespace's ConfigMap read-only at `/script` and sets its own filename prefix, extension, retention and NAS directory.
 
-Run `helmfile apply` to deploy the charts in dependency order. When selecting a single application, use `--include-needs` to include its ConfigMap. To update just the script in both namespaces after the initial deployment, run `helmfile -l name=backup-samba apply`.
+All three backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
+
+Run `helmfile apply` to deploy the charts in dependency order. When selecting a single application, use `--include-needs` to include its ConfigMap and Secret. To update the script or rotate credentials in both namespaces after the initial deployment, run `helmfile -l name=backup-samba apply --suppress-secrets`.
 
 To check the charts locally, run
 
@@ -39,8 +41,6 @@ helm lint shared hinst-website-storage solidtime
 ## Website database backups
 
 Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL dump and keeps the latest four archives in `/home/orangepi/App/hinst-website-backups`. Each archive contains `dump.sql`.
-
-Both website backups require Samba replication. Put the NAS username and password in the Git-ignored files `hinst-website-storage/smbUsername.txt` and `hinst-website-storage/smbPassword.txt` before deploying. Helm fails to render the chart if either file is missing or empty.
 
 The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local archives with the remote bytes before pruning the NAS folder to the newest 10 matching archives. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again.
 

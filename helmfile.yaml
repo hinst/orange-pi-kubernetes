@@ -8,7 +8,7 @@ releases:
   namespace: kubernetes-dashboard
   installed: true
 
-# Each backup Pod needs the script ConfigMap in its own namespace.
+# Each backup Pod needs the script ConfigMap and credentials Secret in its own namespace.
 - name: backup-samba
   chart: shared
   namespace: default

@@ -1,4 +1,3 @@
-{{- $smb := or (.Files.Get "smbUsername.txt" | trim) (.Files.Get "smbPassword.txt" | trimAll "\r\n") -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -15,11 +14,9 @@ spec:
           restartPolicy: Never
           automountServiceAccountToken: false
           volumes:
-          {{- if $smb }}
             - name: samba-script
               configMap:
                 name: backup-samba
-          {{- end }}
             - name: backup
               emptyDir: {}
             - name: commit-history-script
@@ -84,9 +81,6 @@ spec:
                 limits:
                   cpu: "1"
                   memory: 1Gi
-          {{- if not $smb }}
-          containers:
-          {{- end }}
             - name: 2-git-commit
               image: alpine/git
               securityContext:
@@ -107,7 +101,6 @@ spec:
                 limits:
                   cpu: "1"
                   memory: 1Gi
-          {{- if $smb }}
 
             - name: 3-gzip
               image: alpine
@@ -181,4 +174,3 @@ spec:
                 limits:
                   memory: 128Mi
                   cpu: 500m
-          {{- end }}

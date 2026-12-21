@@ -40,15 +40,15 @@ helm lint shared hinst-website-storage solidtime
 
 Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL dump and keeps the latest four archives in `/home/orangepi/App/hinst-website-backups`. Each archive contains `dump.sql`.
 
-For Samba replication, put the NAS username and password in the Git-ignored files `hinst-website-storage/smbUsername.txt` and `hinst-website-storage/smbPassword.txt` before deploying. Deploying with neither credential disables replication. Supplying just one credential fails chart rendering.
+Both website backups require Samba replication. Put the NAS username and password in the Git-ignored files `hinst-website-storage/smbUsername.txt` and `hinst-website-storage/smbPassword.txt` before deploying. Helm fails to render the chart if either file is missing or empty.
 
 The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local archives with the remote bytes before pruning the NAS folder to the newest 10 matching archives. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again.
 
 ## Website Git history backups
 
-Every Sunday at 01:00 (cluster time), `hinst-website-history-backup` exports the website data and commits changes to the local Git repository. Without website Samba credentials, the job ends here.
+Every Sunday at 01:00 (cluster time), `hinst-website-history-backup` exports the website data and commits changes to the local Git repository.
 
-With Samba enabled, the next init container uses `tar -czf` to archive the whole repository, including `.git` and the working tree. The final container uses rclone to upload and verify the archive. It retains the newest 10 `history_*.tar.gz` files in `orange-pi-backups/hinst-website-history`. Older Git bundles are left untouched. If replication fails, rerun the job to create a fresh archive.
+The next init container uses `tar -czf` to archive the whole repository, including `.git` and the working tree. The final container uses rclone to upload and verify the archive. It retains the newest 10 `history_*.tar.gz` files in `orange-pi-backups/hinst-website-history`. Older Git bundles are left untouched. If replication fails, rerun the job to create a fresh archive.
 
 To restore, copy an archive from the NAS to a local file named `history.tar.gz` and run the following in a fresh directory.
 

@@ -1,7 +1,5 @@
 {{- $username := .Files.Get "smbUsername.txt" | trim -}}
 {{- $password := .Files.Get "smbPassword.txt" | trimAll "\r\n" -}}
-{{- $smb := or $username $password -}}
-{{- if $smb }}
 apiVersion: v1
 kind: Secret
 metadata:
@@ -10,7 +8,6 @@ data:
   username: {{ required "Provide solidtime/smbUsername.txt" $username | b64enc | quote }}
   password: {{ required "Provide solidtime/smbPassword.txt" $password | b64enc | quote }}
 ---
-{{ end -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -35,11 +32,9 @@ spec:
             - name: script
               configMap:
                 name: solidtime-backup-script
-{{- if $smb }}
             - name: samba-script
               configMap:
                 name: backup-samba
-{{- end }}
             - name: backups
               hostPath:
                 path: /home/orangepi/App/solidtime/backups
@@ -52,9 +47,6 @@ spec:
               volumeMounts:
                 - name: backups
                   mountPath: /backups
-{{- if not $smb }}
-          containers:
-{{- end }}
             - name: backup
               image: postgres:19
               securityContext:
@@ -93,7 +85,6 @@ spec:
                 limits:
                   memory: 128Mi
                   cpu: 500m
-{{- if $smb }}
           containers:
             - name: smb
               image: rclone/rclone:1.73.2
@@ -140,4 +131,3 @@ spec:
                 limits:
                   memory: 128Mi
                   cpu: 500m
-{{- end }}

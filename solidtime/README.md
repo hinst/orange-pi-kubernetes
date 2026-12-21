@@ -78,7 +78,7 @@ disk with production until copied to the NAS.
 
 ### SMB copy
 
-With SMB enabled, the same Job runs `prepare-directory` and `backup` as
+The backup Job runs `prepare-directory` and `backup` as
 init containers. Only after the local dump succeeds does the `smb`
 container mount the local directory read-only and copy missing
 dumps to `\\192.168.178.1\fritz.nas\VendorC-ProductCode-01\orange-pi-backups\solidtime`.
@@ -89,7 +89,7 @@ An SMB failure leaves the local dump intact. Kubernetes retries the failed
 container in the same Pod. If retries are exhausted, the Job fails.
 The NAS stores unencrypted PostgreSQL dumps.
 
-To enable SMB, put the username in `solidtime/smbUsername.txt` and the
+SMB replication is required. Put the username in `solidtime/smbUsername.txt` and the
 password in `solidtime/smbPassword.txt` (Git-ignored, UTF-8 without BOM,
 one value per file). The account needs
 read, write, rename and delete access in the destination directory.
@@ -102,9 +102,8 @@ helmfile --kube-context orange-pi -l name=solidtime apply --include-needs
 
 Helm reads both files into the `solidtime-backup-smb` Secret and stores
 them in release history. Keep both files for future deployments. To rotate
-credentials, edit them and redeploy. If both are missing or empty, Helm
-omits the SMB Secret, container and script mount. Local backups continue. Providing only one
-credential causes rendering to fail.
+credentials, edit them and redeploy. Helm fails to render the chart if
+either file is missing or empty.
 
 ## Notes
 

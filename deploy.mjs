@@ -34,22 +34,21 @@ const registry = '192.168.178.29:5000';
 	@param {string} command
 	@param {string[]} [args]
 	@param {string} [cwd]
+	@param {'inherit' | 'pipe'} [stdout]
 */
-function exec(command, args = [], cwd = repoRoot) {
+function exec(command, args = [], cwd = repoRoot, stdout = 'inherit') {
 	console.log([command, ...args].join(' '));
-	const result = spawnSync(command, args, { stdio: 'inherit', cwd });
+	const result = spawnSync(command, args, { stdio: ['inherit', stdout, 'inherit'], cwd, encoding: 'utf8' });
 	if (result.error) throw result.error;
 	if (result.status !== 0)
 		throw new Error(`Command failed with exit code ${result.status}: ${command}`);
+	return result.stdout;
 }
 
 +function validateKubernetesContext() {
-	const context = spawnSync('kubectl', ['config', 'current-context'], { cwd: repoRoot, encoding: 'utf8' });
-	if (context.error) throw context.error;
-	if (context.status !== 0)
-		throw new Error(`kubectl config current-context failed with exit code ${context.status}`);
-	if (context.stdout.trim() !== 'orange-pi')
-		throw new Error(`Expected Kubernetes context "orange-pi", got "${context.stdout.trim()}"`);
+	const context = exec('kubectl', ['config', 'current-context'], repoRoot, 'pipe').trim();
+	if (context !== 'orange-pi')
+		throw new Error(`Expected Kubernetes context "orange-pi", got "${context}"`);
 }();
 
 +function prepareDockerImages() {

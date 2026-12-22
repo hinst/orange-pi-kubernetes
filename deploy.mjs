@@ -60,7 +60,7 @@ function exec(command, args = [], cwd = repoRoot) {
 +function deployKubernetes() {
 	exec('helmfile', ['apply']);
 
-	// Kubernetes replaces PostgreSQL when Helm changes its pod template.
+	// Wait for PostgreSQL to be ready before restarting applications.
 	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=300s']);
 
 	// Fresh pods pull :latest.

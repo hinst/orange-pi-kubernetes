@@ -24,6 +24,7 @@ spec:
       containers:
         - name: postgre-sql
           image: postgres:19
+          imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

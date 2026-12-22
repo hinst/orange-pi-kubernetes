@@ -43,6 +43,15 @@ function exec(command, args = [], cwd = repoRoot) {
 		throw new Error(`Command failed with exit code ${result.status}: ${command}`);
 }
 
++function validateKubernetesContext() {
+	const context = spawnSync('kubectl', ['config', 'current-context'], { cwd: repoRoot, encoding: 'utf8' });
+	if (context.error) throw context.error;
+	if (context.status !== 0)
+		throw new Error(`kubectl config current-context failed with exit code ${context.status}`);
+	if (context.stdout.trim() !== 'orange-pi')
+		throw new Error(`Expected Kubernetes context "orange-pi", got "${context.stdout.trim()}"`);
+}();
+
 +function prepareDockerImages() {
 	exec('node', [path.join(hinstWebsiteRoot, 'scripts', 'build-docker.mjs')]);
 	exec('node', [path.join(hinstWebsiteRoot, 'scripts', 'push-docker.mjs')]);

@@ -45,6 +45,7 @@ spec:
         # unlike Docker, does not copy image content into empty volumes).
         - name: storage-init
           image: {{ $image }}
+          imagePullPolicy: Always
           securityContext:
             runAsUser: 0
           command:
@@ -61,6 +62,7 @@ spec:
       containers:
         - name: solidtime
           image: {{ $image }}
+          imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
             runAsNonRoot: true

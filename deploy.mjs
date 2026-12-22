@@ -63,16 +63,16 @@ function exec(command, args = [], cwd = repoRoot) {
 	// Kubernetes replaces PostgreSQL when Helm changes its pod template.
 	exec('kubectl', ['rollout', 'status', 'deployment/postgre-sql', '--namespace=default', '--timeout=300s']);
 
-	// Fresh pods pull :latest. Start two rollouts at a time to limit load on the Pi.
-	const batches = [
-		{ namespace: 'hinst-website', names: ['hinst-website', 'web-counter'] },
-		{ namespace: 'default', names: ['adminer', 'prettier-server'] },
+	// Fresh pods pull :latest.
+	const deployments = [
+		{ namespace: 'hinst-website', name: 'hinst-website' },
+		{ namespace: 'hinst-website', name: 'web-counter' },
+		{ namespace: 'default', name: 'adminer' },
+		{ namespace: 'default', name: 'prettier-server' },
 	];
-	for (const { namespace, names } of batches) {
-		for (const name of names)
-			exec('kubectl', ['rollout', 'restart', `deployment/${name}`, `--namespace=${namespace}`]);
-		for (const name of names)
-			exec('kubectl', ['rollout', 'status', `deployment/${name}`, `--namespace=${namespace}`, '--timeout=300s']);
+	for (const { namespace, name } of deployments) {
+		exec('kubectl', ['rollout', 'restart', `deployment/${name}`, `--namespace=${namespace}`]);
+		exec('kubectl', ['rollout', 'status', `deployment/${name}`, `--namespace=${namespace}`, '--timeout=300s']);
 	}
 }();
 

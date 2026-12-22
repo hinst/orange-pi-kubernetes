@@ -66,4 +66,13 @@ git -C restored-history log -1
 node deploy.mjs
 ```
 
-Builds and pushes the ARM64 website image, runs `helmfile apply`, restarts the deployments that use `latest` images, then rebuilds the static frontend into `hinst.github.io/dynamic` and pushes it if changed.
+Builds and pushes four ARM64 images, runs `helmfile apply`, and waits for PostgreSQL readiness. The script restarts the website and Web Counter first, then Adminer and Prettier Server. Each new pod pulls `:latest` even when the tag is unchanged. The script then rebuilds the static frontend into `hinst.github.io/dynamic` and pushes it if changed.
+
+After the application rollouts and before publishing the frontend, Docker Buildx checks the registry digest for the PostgreSQL pod's image tag (`postgres:19`). If it differs from the running image ID, the script restarts PostgreSQL with `imagePullPolicy: Always`, waits for readiness, and verifies the new digest. The comparison uses the full image index, so a change for another architecture can also trigger a restart. A failed check stops frontend publication.
+
+Helm can also replace pods when their templates change. A Secret update alone does not refresh environment variables in running pods. PostgreSQL restarts briefly interrupt all database clients, including Solidtime. To restart PostgreSQL manually, run these commands during maintenance.
+
+```bat
+kubectl rollout restart deployment/postgre-sql --namespace=default
+kubectl rollout status deployment/postgre-sql --namespace=default --timeout=300s
+```

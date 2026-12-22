@@ -32,6 +32,11 @@ spec:
             runAsGroup: 1000
           ports:
             - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /hinst-website
+              port: 8080
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /hinst-website

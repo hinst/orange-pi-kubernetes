@@ -22,6 +22,46 @@ Restore the original key before running setup on a new machine.
 Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
 directory at `/home/orangepi/App/n8n` only contains pre-migration state.
 
+## PostgreSQL backups
+
+The `default/n8n-backup` CronJob runs every Sunday at 04:00 Europe/Berlin.
+It dumps only the `n8n` database in PostgreSQL custom format. Filenames
+use UTC. The job reads the entire archive before publishing it locally.
+The shared `backup-samba` script verifies each local dump byte-for-byte
+on the NAS before pruning remote copies.
+
+| Location | Copies | Directory |
+| --- | ---: | --- |
+| Orange Pi | 4 | `/home/orangepi/App/n8n-backups` |
+| FRITZ!NAS | 30 | `fritz.nas/VendorC-ProductCode-01/orange-pi-backups/n8n` |
+
+Manual runs count toward retention. Avoid overlapping them with other
+n8n backups. To run and check a backup from PowerShell:
+
+```powershell
+$job = "n8n-backup-$(Get-Date -Format yyyyMMddHHmmss)"
+kubectl -n default create job --from=cronjob/n8n-backup $job
+kubectl -n default wait --for=condition=complete job/$job --timeout=16m
+kubectl -n default logs job/$job -c backup
+kubectl -n default logs job/$job -c smb
+```
+
+For a restore test, copy a completed dump to a machine with PostgreSQL 19
+client tools. Connect to an isolated test server with the `n8n` login
+already provisioned and an empty `n8n_restore` database owned by that login.
+Set `PGHOST` to the test server and run:
+
+```sh
+pg_restore --exit-on-error -U n8n -d n8n_restore /path/to/backup.dump
+psql -U n8n -d n8n_restore -c 'SELECT count(*) FROM workflow_entity'
+```
+
+For recovery, stop n8n before switching to a restored database. Use the
+database name configured in the Deployment and restore the original
+encryption key before starting n8n. Check workflows and credentials before
+re-enabling automation. Restrict access to both backup directories because
+the dump itself is unencrypted and may include sensitive execution data.
+
 ## Homelab auto-recovery watchdog
 
 The workflow (`setup/workflows/auto-recovery-watchdog.json`):

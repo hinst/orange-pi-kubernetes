@@ -47,6 +47,7 @@ releases:
   installed: true
   needs:
     - default/postgre-sql
+    - default/backup-samba
 - name: postgre-sql
   chart: postgre-sql
   namespace: default

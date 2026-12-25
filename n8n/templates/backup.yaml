@@ -1,0 +1,123 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: n8n-backup
+spec:
+  # 02:00 is skipped or repeated on daylight saving transitions.
+  schedule: "0 4 * * SUN"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 43200
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          volumes:
+            - name: script
+              configMap:
+                name: n8n-backup-script
+            - name: samba-script
+              configMap:
+                name: backup-samba
+            - name: backups
+              hostPath:
+                path: /home/orangepi/App/n8n-backups
+                type: DirectoryOrCreate
+          # Kubelet creates hostPath directories as root.
+          initContainers:
+            - name: prepare-directory
+              image: postgres:19
+              command: ["install", "-d", "-m", "0700", "-o", "1000", "-g", "1000", "/backups"]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+            - name: backup
+              image: postgres:19
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+              env:
+                - name: PGHOST
+                  value: "postgre-sql"
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  value: "n8n"
+                - name: PGDATABASE
+                  value: "n8n"
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: n8n
+                      key: DB_POSTGRESDB_PASSWORD
+              command: ["/bin/bash"]
+              args: ["/script/backup.sh"]
+              resources:
+                requests:
+                  memory: 16Mi
+                  cpu: 10m
+                limits:
+                  memory: 128Mi
+                  cpu: 500m
+          containers:
+            - name: smb
+              image: rclone/rclone:1.73.2
+              command: ["/bin/sh", "/script/backup-samba.sh"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: samba-script
+                  mountPath: /script
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                  readOnly: true
+              env:
+                - name: BACKUP_PREFIX
+                  value: "n8n-"
+                - name: BACKUP_EXTENSION
+                  value: ".dump"
+                - name: BACKUPS_TO_KEEP
+                  value: "30"
+                - name: RCLONE_CONFIG_NAS_HOST
+                  value: "192.168.178.1"
+                - name: SMB_PATH
+                  value: "fritz.nas/VendorC-ProductCode-01/orange-pi-backups/n8n"
+                - name: RCLONE_CONFIG_NAS_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-samba
+                      key: username
+                - name: SMB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-samba
+                      key: password
+              resources:
+                requests:
+                  memory: 32Mi
+                  cpu: 10m
+                limits:
+                  memory: 128Mi
+                  cpu: 500m

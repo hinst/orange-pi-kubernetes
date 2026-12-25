@@ -18,33 +18,16 @@ The watchdog is unavailable while PostgreSQL is down.
 Before deploying, provision the database and login and supply the matching
 `postgres.password.txt` and original `encryptionKey.password.txt` in this chart directory.
 Keep secure copies of both files separately from database backups.
-Restore the original key before deploying on a new machine.
 Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
 directory at `/home/orangepi/App/n8n` only contains pre-migration state.
 
 ## PostgreSQL backups
 
 The `default/n8n-backup` CronJob runs every Sunday at 04:00 Europe/Berlin.
-It dumps only the `n8n` database in PostgreSQL custom format. Filenames
-use UTC. The job reads the entire archive before publishing it locally.
-The shared `backup-samba` script verifies each local dump byte-for-byte
-on the NAS before pruning remote copies.
-
-| Location | Copies | Directory |
-| --- | ---: | --- |
-| Orange Pi | 4 | `/home/orangepi/App/n8n-backups` |
-| FRITZ!NAS | 30 | `fritz.nas/VendorC-ProductCode-01/orange-pi-backups/n8n` |
-
-Manual runs count toward retention. Avoid overlapping them with other
-n8n backups. To run and check a backup from PowerShell:
-
-```powershell
-$job = "n8n-backup-$(Get-Date -Format yyyyMMddHHmmss)"
-kubectl -n default create job --from=cronjob/n8n-backup $job
-kubectl -n default wait --for=condition=complete job/$job --timeout=16m
-kubectl -n default logs job/$job -c backup
-kubectl -n default logs job/$job -c smb
-```
+It saves the `n8n` database in `/home/orangepi/App/n8n-backups` on the Pi.
+The NAS keeps the newest 30 dumps in the `n8n` subdirectory.
+See [shared backups](../shared/README.md#verification-and-retention) for
+verification, local retention and manual runs.
 
 For a restore test, copy a completed dump to a machine with PostgreSQL 19
 client tools. Connect to an isolated test server with the `n8n` login
@@ -59,8 +42,7 @@ psql -U n8n -d n8n_restore -c 'SELECT count(*) FROM workflow_entity'
 For recovery, stop n8n before switching to a restored database. Use the
 database name configured in the Deployment and restore the original
 encryption key before starting n8n. Check workflows and credentials before
-re-enabling automation. Restrict access to both backup directories because
-the dump itself is unencrypted and may include sensitive execution data.
+re-enabling automation.
 
 ## Homelab auto-recovery watchdog
 
@@ -70,16 +52,17 @@ failing Deployment via the Kubernetes API (least-privilege ServiceAccount `n8n-r
 only `patch deployments` in `default` + `hinst-website`, only mapped monitor names).
 Auto-restart is gated by `autoRestartEnabled` in `values.yaml`.
 
-Local configuration and credentials (gitignored): `postgres.password.txt`, `encryptionKey.password.txt`, `telegramBotChatId.key-file.txt`,
-`setup/owner.password.txt`, `setup/telegramBotToken.password.txt`.
-
 ## Setup
+
+Before deploying, configure [NAS credentials](../shared/README.md#setup)
+and put the Telegram chat ID in `telegramBotChatId.key-file.txt` in this chart
+directory. On an existing checkout, rename the original chat ID file without
+changing its contents or encoding.
 
 On a fresh installation, create the owner account in the n8n editor using
 `admin@homelab.local`. Save its password in `setup/owner.password.txt`.
-Supply the Telegram chat ID before deploying Helm and the bot token before
-the first workflow import. An existing Telegram credential can be reused
-without a local bot token.
+For the first workflow import, put the bot token in
+`setup/telegramBotToken.password.txt` or reuse an existing Telegram credential.
 
 Once n8n is ready, run from the repository root with Node.js 22+ and
 `kubectl` pointed at the intended cluster. No npm install is needed.

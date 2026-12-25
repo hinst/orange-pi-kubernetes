@@ -16,11 +16,13 @@ Database: a separate `solidtime` database + user on the shared `postgre-sql`
 server, created automatically by the `solidtime-db-init` Job.
 Migrations run automatically on app startup (`AUTO_DB_MIGRATE=true`).
 
-Open: http://192.168.178.29:30003
-
 ## First-time setup
 
-1. Generate secrets (gitignored local files, never overwritten):
+Run commands from the repository root. For an existing installation, rename
+the original Passport public key to `solidtime/passportPublicKey.key-file.txt`
+before generating keys. Preserve its contents and encoding.
+
+1. Generate missing secrets. The script leaves existing files intact.
 
    ```bat
    node solidtime/generate-keys.mjs
@@ -28,7 +30,8 @@ Open: http://192.168.178.29:30003
 
 2. Set your email in `values.yaml` → `superAdmins` (for the /admin panel).
 
-3. Deploy: `node deploy.mjs` (or `helmfile apply`).
+3. Configure [NAS credentials](../shared/README.md#setup) and
+   [deploy the charts](../OPERATIONS.md#deployment).
 
 4. Create your user (registration is off by default):
 
@@ -42,26 +45,11 @@ Open: http://192.168.178.29:30003
 
 ## Database backups
 
-The `solidtime-backup` CronJob runs every Sunday at 03:00 Europe/Berlin,
-after both website backups and outside the daylight saving transition hour.
-It writes PostgreSQL 19 custom-format dumps to
-`/home/orangepi/App/solidtime/backups/YYYY-MM-DD_HH-MM-SS.dump`
-on the Pi. Filenames use UTC. Each run reads back the archive with
-`pg_restore` before publishing it and keeping the four newest dumps.
-Manual runs count toward the same limit.
-
-Check the schedule, recent jobs and logs with
-
-```sh
-kubectl -n default get cronjob solidtime-backup
-kubectl -n default get jobs --sort-by=.metadata.creationTimestamp
-kubectl -n default logs job/<backup-job-name> -c backup
-kubectl -n default logs job/<backup-job-name> -c smb
-```
-
-For an extra backup, use a unique job name with
-`kubectl -n default create job <unique-name> --from=cronjob/solidtime-backup`.
-Avoid running it alongside the scheduled job.
+The `default/solidtime-backup` CronJob runs every Sunday at 03:00 Europe/Berlin.
+It saves dumps in `/home/orangepi/App/solidtime/backups` on the Pi.
+The NAS keeps the newest 10 dumps in the `solidtime` subdirectory.
+See [shared backups](../shared/README.md#verification-and-retention) for
+verification, local retention and manual runs.
 
 To test recovery, use a separate PostgreSQL 19 instance. Create an empty
 database owned by the restore user, then run the following against that
@@ -75,36 +63,6 @@ Verify time entry counts and recent dates before using restored data.
 For application recovery, preserve the original app and Passport keys
 separately. The dumps exclude keys and uploaded files. They share the Pi's
 disk with production until copied to the NAS.
-
-### SMB copy
-
-The backup Job runs `prepare-directory` and `backup` as
-init containers. Only after the local dump succeeds does the `smb`
-container mount the local directory read-only and copy missing
-dumps to `\\192.168.178.1\fritz.nas\VendorC-ProductCode-01\orange-pi-backups\solidtime`.
-It compares each copy byte for byte with the local dump and keeps the ten
-newest matching UTC filenames. A mismatch fails the job before pruning.
-An outage lasting more than four weekly backups can leave gaps on the NAS.
-An SMB failure leaves the local dump intact. Kubernetes retries the failed
-container in the same Pod. If retries are exhausted, the Job fails.
-The NAS stores unencrypted PostgreSQL dumps.
-
-SMB replication is required. Put the username in `shared/smbUsername.password.txt` and the
-password in `shared/smb.password.txt` (Git-ignored, UTF-8 without BOM,
-one value per file). The account needs
-read, write, rename and delete access in the destination directory.
-Deploy Solidtime with the shared `backup-samba` ConfigMap and Secret in `default`
-by running this command from the repository root.
-
-```powershell
-helmfile --kube-context orange-pi -l name=solidtime apply --include-needs
-```
-
-The shared chart reads both files into the `backup-samba` Secret. Helm stores
-them in release history. Both website backups use the same credentials.
-To rotate them, update the files and run
-`helmfile -l name=backup-samba apply --suppress-secrets` for both namespaces.
-Helm fails to render the shared chart if either file is missing or empty.
 
 ## Notes
 
@@ -120,7 +78,7 @@ Helm fails to render the shared chart if either file is missing or empty.
 * **Storage**: hostPath `/home/orangepi/App/solidtime/storage` on the Pi,
   prepared automatically by an init container (no manual mkdir/chown needed).
 * **Updates**: bump `image` tag in `values.yaml`, then `helmfile apply`.
-  Migrations run automatically. https://hub.docker.com/r/solidtime/solidtime/tags
+  See [image tags](https://hub.docker.com/r/solidtime/solidtime/tags).
 * **Desktop client / browser extension / API tokens**: create OAuth clients
   with `kubectl exec deployment/solidtime-scheduler -- php artisan passport:client ...`
   as described in the official Docker guide (steps 9–11).

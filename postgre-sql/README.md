@@ -2,6 +2,18 @@
 
 PostgreSQL 19, tuned for low memory on the Orange Pi.
 
+## Restarts
+
+The [deployment script](../deploy.mjs) waits for PostgreSQL readiness.
+To refresh the `postgres:19` image manually, restart the Deployment during
+maintenance. The pod uses `imagePullPolicy: Always`. A restart briefly
+interrupts all database clients, including Solidtime and the n8n watchdog.
+
+```bat
+kubectl rollout restart deployment/postgre-sql --namespace=default
+kubectl rollout status deployment/postgre-sql --namespace=default --timeout=300s
+```
+
 ## Upgrade measurements
 
 | Time (Europe/Berlin) | Server | Pod age | Working set (`kubectl top pod`) | Cgroup usage (`memory.current`) |
@@ -22,14 +34,7 @@ made after the upgrade. Switching directly back to 18 would lose those writes.
 
 ## Memory tuning
 
-https://stackoverflow.com/questions/28844170/how-to-limit-the-memory-that-is-available-for-postgresql-server
-* Total memory = shared_buffers + (temp_buffers + work_mem) × max_connections
-
-Values:
-* shared_buffers = 128 MB
-* temp_buffers = 8 MB
-* work_mem = 4 MB
-* max_connections = 10
-* Calculation: 128 + (8 + 4) * 10 = 248
-
-To sum it up, PostgreSQL should use up to around 250 MB of memory.
+The [Deployment](templates/deployment.yaml) limits PostgreSQL to 10 connections
+and 300 MiB of memory. Using [this rough estimate](https://stackoverflow.com/questions/28844170/how-to-limit-the-memory-that-is-available-for-postgresql-server)
+with 128 MB of shared buffers, 8 MB of temporary buffers and 4 MB of work memory
+gives `128 + (8 + 4) × 10 = 248 MB`. Actual usage depends on the workload.

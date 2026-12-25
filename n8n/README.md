@@ -146,7 +146,8 @@ pod access to create the limited login and install `setup/jobs.sql`.
   Later scans follow pagination back to the last regular listings. A URL primary
   key prevents repeats. Obvious unrelated roles skip evaluation.
 - **Evaluation** claims one job at a time and calls Ollama on 192.168.178.26:11434.
-  Keep that host awake with gemma4:12b-it-qat available. Jobs wait through outages.
+  Keep that host awake with `inkling-2-mini` available. Evaluation disables reasoning
+  and requests an 8,192-token context. Jobs wait through outages.
 - **Review table** copies scored rows into the Data Table by URL.
 - **Telegram** checks the outbox every minute. A missing confirmation goes to
   manual review to avoid sending duplicates. Persistent problems trigger a

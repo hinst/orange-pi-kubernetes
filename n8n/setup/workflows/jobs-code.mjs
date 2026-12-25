@@ -48,7 +48,7 @@ export function buildRequest(job, description, profile) {
 	for (const key of ['reason','remote','language','skills','blockers']) fields[key]={type:'string'};
 	const text = description.replace(/\s+/g,' ');
 	const body = text.length>11000 ? text.slice(0,7200)+' […] '+text.slice(-3800) : text;
-	return {model:'gemma4:12b-it-qat',stream:false,think:false,keep_alive:'15m',
+	return {model:'inkling-2-mini',stream:false,think:false,keep_alive:'15m',
 		options:{temperature:0,num_ctx:8192,num_predict:180},
 		format:{type:'object',properties:fields,required:Object.keys(fields),additionalProperties:false},
 		messages:[{role:'system',content:[...profile.evaluationPrompt,'Use concise phrases. Limit reason to 25 words and each other field to 8 words. Use none for no blockers. Only list skills explicitly in the ad.',

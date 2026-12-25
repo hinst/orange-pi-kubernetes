@@ -1,9 +1,0 @@
-{
-  "name": "n8n-homelab-scripts",
-  "private": true,
-  "type": "module",
-  "description": "Setup/wiring scripts for the n8n homelab service (see setup.mjs, wire-uptime-kuma.mjs)",
-  "dependencies": {
-    "socket.io-client": "4.8.4"
-  }
-}

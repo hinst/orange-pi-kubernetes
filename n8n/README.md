@@ -18,7 +18,7 @@ The watchdog is unavailable while PostgreSQL is down.
 Before deploying, provision the database and login and supply the matching
 `postgres.password.txt` and original `encryptionKey.password.txt` in this chart directory.
 Keep secure copies of both files separately from database backups.
-Restore the original key before running setup on a new machine.
+Restore the original key before deploying on a new machine.
 Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
 directory at `/home/orangepi/App/n8n` only contains pre-migration state.
 
@@ -75,25 +75,30 @@ Local configuration and credentials (gitignored): `postgres.password.txt`, `encr
 
 ## Setup
 
-Run from the repository root:
+On a fresh installation, create the owner account in the n8n editor using
+`admin@homelab.local`. Save its password in `setup/owner.password.txt`.
+Supply the Telegram chat ID before deploying Helm and the bot token before
+the first workflow import. An existing Telegram credential can be reused
+without a local bot token.
+
+Once n8n is ready, run from the repository root with Node.js 22+ and
+`kubectl` pointed at the intended cluster. No npm install is needed.
 
 ```bat
 node n8n/setup/setup.mjs
 ```
 
-Idempotent: generates missing secrets, creates the owner account, stores the Kubernetes
-restart token and Telegram bot token as n8n Credentials, imports/updates the workflow and
-activates it. Re-run after changing the token files or the workflow JSON.
+The script updates the Kubernetes restart credential and any supplied
+Telegram token, then imports and publishes the watchdog. It replaces the
+workflow with the same name, so export editor changes to the JSON file
+before running it. Run it again when the workflow or tokens change.
 
-Wire Uptime Kuma (adds a Webhook notification to all monitors):
-
-```bat
-set KUMA_PASSWORD=...
-node n8n/setup/wire-uptime-kuma.mjs
-```
+In Uptime Kuma, configure a Webhook notification with the default JSON
+payload sent to `http://192.168.178.29:30004/webhook/uptime-kuma` and
+enable it on the desired monitors. Existing notifications can stay in place.
 
 ## Upgrading n8n
 
 Check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
 verify `linux/arm64` (`docker manifest inspect n8nio/n8n:<tag>`), bump `values.yaml`
-and `Chart.yaml` appVersion, deploy, then re-run `node n8n/setup/setup.mjs`.
+and `Chart.yaml` appVersion, deploy, then verify the watchdog is active.

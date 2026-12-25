@@ -1,6 +1,6 @@
 # n8n
 
-Workflow automation for the homelab: the auto-recovery watchdog (Uptime Kuma alerts + optional auto-restart).
+Workflow automation for the homelab includes the auto-recovery watchdog and personal job alerts.
 
 n8n runs at http://192.168.178.29:30004/ (LAN-only NodePort, n8n owner login).
 One replica uses the `Recreate` strategy. Production webhooks
@@ -79,6 +79,58 @@ before running it. Run it again when the workflow or tokens change.
 In Uptime Kuma, configure a Webhook notification with the default JSON
 payload sent to `http://192.168.178.29:30004/webhook/uptime-kuma` and
 enable it on the desired monitors. Existing notifications can stay in place.
+
+## Arbeitnow job alerts
+
+Open **Personal → Data Tables → Job matches** in [n8n](http://192.168.178.29:30004/).
+Filter by `action` or sort by `score`. Scores of 50–100 trigger a Jobs bot
+notification. Scores of 0–49 are archived silently. Both appear here.
+The action is the routing decision. Delivery confirmations live in the queue.
+Publication times retain the site's original value.
+
+Run from the repository root with the Orange Pi kubectl context. Supply
+`n8n/telegramBotJobsChatId.key-file.txt`, `n8n/setup/telegramBotJobsToken.password.txt`,
+`n8n/setup/job-search-profile.key-file.json` and the owner password. Back up
+the local profile and the generated `n8n/setup/jobsPostgres.password.txt` privately.
+The latter must match the cluster's n8n_jobs login on subsequent installations.
+The profile is embedded in the installed evaluation workflow. Keep exports private.
+
+```powershell
+node --test n8n/setup/jobs.test.mjs
+node n8n/setup/setup.mjs --jobs --stage
+node n8n/setup/setup.mjs --jobs
+```
+
+Stage on first installation to run discovery, evaluation and review with the
+delivery workflow unpublished. Pending notifications will send on activation.
+Run the last command alone to publish updates after editing the profile or workflow
+builders. These commands leave the watchdog alone. Setup requires local PostgreSQL
+pod access to create the limited login and install `setup/jobs.sql`.
+
+- **Discovery** scans HTML every five minutes. It records the initial page silently.
+  Later scans follow pagination back to the last regular listings. A URL primary
+  key prevents repeats. Obvious unrelated roles skip evaluation.
+- **Evaluation** claims one job at a time and calls Ollama on 192.168.178.26:11434.
+  Keep that host awake with gemma4:12b-it-qat available. Jobs wait through outages.
+- **Review table** copies scored rows into the Data Table by URL.
+- **Telegram** checks the outbox every minute. A missing confirmation goes to
+  manual review to avoid sending duplicates. Persistent problems trigger a
+  warning at most every six hours.
+
+All four use the existing n8n PostgreSQL database. The job_alerts schema
+provides atomic claims and retries. The Data Table is maintained through n8n.
+Both are included in database backups. For recovery on a new cluster, recreate
+the n8n_jobs login with its saved password before restoring grants.
+
+To pause alerts, unpublish **Jobs · Telegram** in n8n. To stop all processing,
+unpublish all four Jobs workflows. Leave the database intact to retain history.
+To roll back workflow changes, publish the previous version of the builders with
+`--jobs`. Check Telegram history before requeuing any row in `review`.
+Check queue health from PowerShell with
+
+```powershell
+kubectl exec deploy/postgre-sql -- psql -U n8n -d n8n -c 'SELECT last_ok, failures, worker_until FROM job_alerts.scan; SELECT state, count(*), min(seen) FROM job_alerts.vacancy GROUP BY state;'
+```
 
 ## Upgrading n8n
 

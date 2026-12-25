@@ -6,6 +6,15 @@ n8n runs at http://192.168.178.29:30004/ (LAN-only NodePort, n8n owner login).
 One replica uses the `Recreate` strategy. Production webhooks
 (`/webhook/...`) are served by n8n directly on the same port.
 
+## Memory usage
+
+| Time (Europe/Berlin) | n8n version | Pod age | Working set (`kubectl top pod`) | Cgroup usage (`memory.current`) |
+|---|---|---|---|---|
+| 2026-12-25 18:24 | 2.50.20 | 7m 46s | 506 MiB | 611,377,152 bytes |
+
+This snapshot covers the n8n pod only. Its memory limit is 1 GiB.
+Cgroup usage includes inactive file cache. PostgreSQL runs in a separate pod.
+
 ## Storage and recovery
 
 The shared `postgre-sql` service hosts the `n8n` database, owned by the

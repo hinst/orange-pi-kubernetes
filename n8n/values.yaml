@@ -1,5 +1,5 @@
 # Pinned version (linux/arm64); upgrade steps in README.md.
-image: n8nio/n8n:2.50.9
+image: n8nio/n8n:2.50.20
 
 # Watchdog auto-recovery: rollout-restart failing Deployments via the
 # least-privilege ServiceAccount n8n-restart.

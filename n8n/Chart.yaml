@@ -3,4 +3,4 @@ name: n8n-on-orange-pi
 description: n8n workflow automation on Orange Pi
 type: application
 version: 0.1.0
-appVersion: "2.50.9"
+appVersion: "2.50.20"

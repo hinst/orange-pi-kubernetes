@@ -6,7 +6,7 @@ Build a personal job monitor in the existing Orange Pi n8n deployment. Send a Te
 
 1. Read `n8n/README.md`, `n8n/setup/setup.mjs`, the watchdog workflow and Helm configuration. Verify the running n8n version, persistent storage, Data Tables support and connectivity from the pod to Arbeitnow and Ollama. Only workstation connectivity has been tested.
 2. Build and test discovery and deduplication in dry-run mode. Then add evaluation, delivery and deployment automation. Keep the existing downtime watchdog independent and operational.
-3. Put workflow exports in `n8n/setup/workflows/` and editable matching preferences in `n8n/setup/job-search-profile.json`. Extend setup to idempotently import/update each workflow by stable name, provision storage and inject the existing Telegram credential and chat ID. Only the watchdog needs the Kubernetes restart credential. Keep secrets out of Git and workflow exports.
+3. Put workflow exports in `n8n/setup/workflows/` and editable matching preferences in `n8n/setup/job-search-profile.key-file.json`. Extend setup to idempotently import/update each workflow by stable name, provision storage and inject the existing Telegram credential and chat ID. Only the watchdog needs the Kubernetes restart credential. Keep secrets out of Git and workflow exports.
 
 ## Discovery using Arbeitnow HTML pages only
 
@@ -22,7 +22,7 @@ Build a personal job monitor in the existing Orange Pi n8n deployment. Send a Te
 
 The source is `C:\Dev\Career\PROMPTS\job-search-target.md`. Keep the runtime independent of that repository.
 
-Use the local, Git-ignored `n8n/setup/job-search-profile.json` for personalization. Setup should validate it and supply its preferences, candidate evidence and evaluation instructions to the worker. If missing, stop job-alert setup with a clear message and leave the watchdog alone. Keep the profile out of tracked exports. Refresh it manually from the search target, English résumé and experience notes when preferences or skills change.
+Use the local, Git-ignored `n8n/setup/job-search-profile.key-file.json` for personalization. Setup should validate it and supply its preferences, candidate evidence and evaluation instructions to the worker. If missing, stop job-alert setup with a clear message and leave the watchdog alone. Keep the profile out of tracked exports. Refresh it manually from the search target, English résumé and experience notes when preferences or skills change.
 
 - Prefer remote full-stack roles open to applicants in Germany, English, Java, Go or TypeScript.
 - Secondary interests include DevOps, frontend, Python, C#, German-speaking teams and local work in Thuringia.

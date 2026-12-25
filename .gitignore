@@ -1,4 +1,4 @@
 /.pi-subagents
 *.password.txt
 *.key-file.txt
-/n8n/setup/job-search-profile.json
+*.key-file.json

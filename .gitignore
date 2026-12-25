@@ -1,2 +1,3 @@
 /.pi-subagents
 *.password.txt
+*.key-file.txt

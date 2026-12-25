@@ -70,7 +70,7 @@ failing Deployment via the Kubernetes API (least-privilege ServiceAccount `n8n-r
 only `patch deployments` in `default` + `hinst-website`, only mapped monitor names).
 Auto-restart is gated by `autoRestartEnabled` in `values.yaml`.
 
-Local configuration and credentials (gitignored): `postgres.password.txt`, `encryptionKey.password.txt`, `telegramBotChatId.txt`,
+Local configuration and credentials (gitignored): `postgres.password.txt`, `encryptionKey.password.txt`, `telegramBotChatId.key-file.txt`,
 `setup/owner.password.txt`, `setup/telegramBotToken.password.txt`.
 
 ## Setup

@@ -22,7 +22,7 @@ All services are packaged as Helm charts and deployed together with [Helmfile](h
 Details for individual services live in their chart directories (e.g. [n8n](n8n/README.md), [postgre-sql](postgre-sql/README.md)).
 
 Custom images are built for ARM64 and pushed to a local Docker registry (`192.168.178.29:5000`).
-Store local credentials in files ending in `.password.txt`. Git ignores this suffix throughout the repository. Keep the original contents and encoding, including JSON and PEM keys. On an existing checkout, rename the files before running setup scripts so they reuse the existing keys.
+Git ignores `.password.txt` and `.key-file.txt` files throughout the repository. On an existing checkout, rename the Telegram chat ID file to `n8n/telegramBotChatId.key-file.txt` and the Passport public key to `solidtime/passportPublicKey.key-file.txt` before running setup scripts. Preserve the original contents and encoding.
 
 Put the Adminer plugin password in `adminer/login.password.txt`. Helm supplies it through the `adminer-login` Secret. Rebuild the Adminer image when migrating from the hardcoded password.
 

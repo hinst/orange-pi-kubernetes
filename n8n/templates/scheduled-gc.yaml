@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: n8n-scheduled-gc
+data:
+  scheduled-gc.cjs: |
+{{ .Files.Get "scheduled-gc.cjs" | indent 4 }}

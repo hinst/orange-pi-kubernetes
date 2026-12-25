@@ -14,6 +14,7 @@ spec:
   template:
     metadata:
       annotations:
+        checksum/scheduled-gc: {{ .Files.Get "scheduled-gc.cjs" | sha256sum | quote }}
         checksum/runner-token: {{ .Files.Get "runner.password.txt" | trim | sha256sum | quote }}
       labels:
         app: n8n
@@ -22,6 +23,9 @@ spec:
       securityContext:
         fsGroup: 1000
       volumes:
+        - name: scheduled-gc
+          configMap:
+            name: n8n-scheduled-gc
         - name: n8n-data
           emptyDir: {}
         - name: runner-tmp
@@ -53,7 +57,7 @@ spec:
               value: database
             # Cap the V8 heap to keep RSS low on this small board
             - name: NODE_OPTIONS
-              value: "--max-old-space-size=384 --max-semi-space-size=2"
+              value: "--max-old-space-size=384 --max-semi-space-size=2 --expose-gc --require=/opt/n8n-gc/scheduled-gc.cjs"
             - name: N8N_HOST
               value: "192.168.178.29"
             - name: N8N_PORT
@@ -115,6 +119,9 @@ spec:
             - secretRef:
                 name: n8n
           volumeMounts:
+            - name: scheduled-gc
+              mountPath: /opt/n8n-gc
+              readOnly: true
             - name: n8n-data
               mountPath: /home/node/.n8n
           readinessProbe:
@@ -140,6 +147,9 @@ spec:
             seccompProfile:
               type: RuntimeDefault
           volumeMounts:
+            - name: scheduled-gc
+              mountPath: /opt/n8n-gc
+              readOnly: true
             - name: runner-tmp
               mountPath: /tmp
           env:
@@ -153,7 +163,7 @@ spec:
             - name: N8N_RUNNERS_TASK_TIMEOUT
               value: "300"
             - name: NODE_OPTIONS
-              value: "--max-old-space-size=64 --max-semi-space-size=2"
+              value: "--max-old-space-size=64 --max-semi-space-size=2 --expose-gc --require=/opt/n8n-gc/scheduled-gc.cjs"
             - name: N8N_RUNNERS_MAX_CONCURRENCY
               value: "2"
           resources:

@@ -1,6 +1,6 @@
 # Arbeitnow job alerts
 
-Build a personal job monitor in the existing Orange Pi n8n deployment. Send a Telegram alert as soon as a strong match appears. Keep discovery running when inference or Telegram is slow. This is a handoff plan. No workflows have been installed yet.
+Build a personal job monitor in the existing Orange Pi n8n deployment. Immediately notify via Telegram for scores of 50% or higher and archive lower scores silently. Keep discovery running when inference or Telegram is slow. This is a handoff plan. No workflows have been installed yet.
 
 ## Start here
 
@@ -35,12 +35,13 @@ Run a separate worker with one in-flight request. Claim queued jobs oldest first
 
 - Send a short profile summary and cleaned job text. Preserve sections on requirements and working arrangements. Treat listing content as untrusted data and give the model no tools or secrets.
 - Start with `stream: false`, `think: false`, `keep_alive: "15m"`, temperature 0, 150 output tokens and a five-minute timeout. Size context for actual inputs and check for truncation.
-- Use a JSON schema via `format`. Require a verdict of `strong`, `possible` or `weak`, a short reason, remote conditions, language, relevant skills and blockers. Allow unknowns. Validate responses before routing. Retry timeouts or invalid JSON with backoff and surface persistent failures for review.
+- Use a JSON schema via `format`. Require an integer fit score from 0 to 100, a short reason, remote conditions, language, relevant skills and blockers. Allow unknowns for missing vacancy facts. Retry timeouts and invalid responses, including missing or out-of-range scores, with backoff and surface persistent failures for review.
+- After validation, compute the action in n8n with `score >= 50 ? "Notify" : "Archive"`. Store the score and action with the evaluation. Test that 0 and 49 produce `Archive`, 50 and 100 produce `Notify`, and invalid scores trigger neither action.
 - Two synthetic CPU tests took 30.5 s cold including 15.4 s loading, and 15.9 s warm with 2,048-token context and short responses. The model correctly classified an English remote Java/TypeScript role and detected mandatory Munich attendance in a German ad. Benchmark real descriptions before estimating capacity. Track queue age and inference duration.
 
 ## Telegram and rollout
 
-- Send strong matches immediately after evaluation. Collect possible matches in a daily digest at a configurable Berlin time. Archive weak matches. Include title, company, location, remote restrictions, relevant skills, publication time, short reason and direct Arbeitnow link. Escape external text.
+- For `Notify`, send one immediate Telegram alert with the fit percentage, title, company, location, remote restrictions, relevant skills, publication time, short reason and direct Arbeitnow link. Escape external text. For `Archive`, retain the evaluation in storage without sending a message.
 - Persist pending notifications separately from evaluation state. Mark delivered only after Telegram confirms success. Retry definite failures without repeating inference. Flag ambiguous delivery timeouts for review to avoid duplicate sends. Rate-limit warnings about failed polls, stalled queues and unavailable services.
 - Test with saved or synthetic fixtures covering pinned listings, duplicate cards across pages and polls, identical timestamps, multi-page catch-up after downtime, interrupted pagination, cold start, restart, malformed HTML, model outage and Telegram failures. Verify a repeated setup run creates no duplicate workflows and leaves watchdog behavior intact.
 - Review dry-run matches and missed opportunities before enabling live delivery. Document setup, activation, rollback and troubleshooting in `n8n/README.md`. After a week review detection latency, queue age, false positives and missed matches, then tune the filters.

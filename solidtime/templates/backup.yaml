@@ -1,3 +1,4 @@
+{{- $backupPrefix := "SolidTime-" -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -20,9 +21,6 @@ spec:
           restartPolicy: OnFailure
           volumes:
             - name: script
-              configMap:
-                name: solidtime-backup-script
-            - name: samba-script
               configMap:
                 name: backup-samba
             - name: backups
@@ -53,6 +51,8 @@ spec:
                 - name: backups
                   mountPath: /backups
               env:
+                - name: BACKUP_PREFIX
+                  value: {{ $backupPrefix | quote }}
                 - name: PGHOST
                   value: {{ .Values.db.host | quote }}
                 - name: PGPORT
@@ -67,7 +67,7 @@ spec:
                       name: solidtime
                       key: DB_PASSWORD
               command: ["/bin/bash"]
-              args: ["/script/backup.sh"]
+              args: ["/script/backup-postgres.sh"]
               resources:
                 requests:
                   memory: 16Mi
@@ -87,7 +87,7 @@ spec:
                 capabilities:
                   drop: ["ALL"]
               volumeMounts:
-                - name: samba-script
+                - name: script
                   mountPath: /script
                   readOnly: true
                 - name: backups
@@ -95,7 +95,7 @@ spec:
                   readOnly: true
               env:
                 - name: BACKUP_PREFIX
-                  value: "SolidTime-"
+                  value: {{ $backupPrefix | quote }}
                 - name: BACKUP_EXTENSION
                   value: ".dump"
                 - name: BACKUPS_TO_KEEP

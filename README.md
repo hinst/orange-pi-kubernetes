@@ -24,11 +24,13 @@ Details for individual services live in their chart directories (e.g. [n8n](n8n/
 Custom images are built for ARM64 and pushed to a local Docker registry (`192.168.178.29:5000`).
 Secrets (passwords, tokens) are read by Helm from local files, which are excluded from Git.
 
-## Shared Samba backup script
+## Shared backup scripts
 
-The [shared chart](shared/Chart.yaml) packages [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and in `hinst-website` for the two website backup jobs. Each Samba container mounts its namespace's ConfigMap read-only at `/script` and sets its own filename prefix, extension, retention and NAS directory.
+The [shared chart](shared/Chart.yaml) packages [backup-postgres.sh](shared/backup-postgres.sh) and [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and n8n and in `hinst-website` for the two website backup jobs.
 
-All three backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
+Solidtime and n8n use the PostgreSQL script to verify each dump and keep the latest four locally. Each CronJob passes the same `BACKUP_PREFIX` to both scripts so Samba replicates the matching dumps. Each job sets its own NAS directory and remote retention.
+
+All four backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
 
 Run `helmfile apply` to deploy the charts in dependency order. When selecting a single application, use `--include-needs` to include its ConfigMap and Secret. To update the script or rotate credentials in both namespaces after the initial deployment, run `helmfile -l name=backup-samba apply --suppress-secrets`.
 

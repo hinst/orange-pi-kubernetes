@@ -11,8 +11,9 @@ One replica uses the `Recreate` strategy. Production webhooks
 | Time (Europe/Berlin) | n8n version | Pod age | Working set (`kubectl top pod`) | Cgroup usage (`memory.current`) |
 |---|---|---|---|---|
 | 2026-12-25 18:24 | 2.50.20 | 7m 46s | 506 MiB | 611,377,152 bytes |
+| 2026-12-25 18:38 | 3.7.6 | 4m 06s | 459 MiB | 607,277,056 bytes |
 
-This snapshot covers the n8n pod only. Its memory limit is 1 GiB.
+These snapshots cover the n8n pod only. Its memory limit is 1 GiB.
 Cgroup usage includes inactive file cache. PostgreSQL runs in a separate pod.
 
 ## Storage and recovery
@@ -41,7 +42,10 @@ verification, local retention and manual runs.
 For a restore test, copy a completed dump to a machine with PostgreSQL 19
 client tools. Connect to an isolated test server with the `n8n` login
 already provisioned and an empty `n8n_restore` database owned by that login.
-Set `PGHOST` to the test server and run:
+The dump includes grants to `n8n_jobs`. On a fresh test server, create that
+role first as a database administrator with `CREATE ROLE n8n_jobs NOLOGIN`.
+For production recovery, provision the login and password as described below.
+Set `PGHOST` to the test server and run
 
 ```sh
 pg_restore --exit-on-error -U n8n -d n8n_restore /path/to/backup.dump
@@ -143,6 +147,23 @@ kubectl exec deploy/postgre-sql -- psql -U n8n -d n8n -c 'SELECT last_ok, failur
 
 ## Upgrading n8n
 
-Check https://hub.docker.com/r/n8nio/n8n/tags for the latest release,
-verify `linux/arm64` (`docker manifest inspect n8nio/n8n:<tag>`), bump `values.yaml`
-and `Chart.yaml` appVersion, deploy, then verify the watchdog is active.
+Check [published images](https://hub.docker.com/r/n8nio/n8n/tags) and verify
+`linux/arm64` with `docker manifest inspect n8nio/n8n:<tag>`. Before a major
+upgrade, review the migration report on the old version, run a
+[manual backup](../shared/README.md#manual-database-backups), test the restore
+and confirm the original encryption key is available.
+
+Update the image in `values.yaml` and the appVersion in `Chart.yaml`. Allow
+extra time for image downloads and database migrations on the Pi.
+
+```sh
+helm lint n8n
+helmfile --kube-context orange-pi -l name=n8n diff --suppress-secrets
+helmfile --kube-context orange-pi -l name=n8n apply --suppress-secrets --wait --timeout 900
+kubectl --context orange-pi -n default rollout status deployment/n8n
+```
+
+Check `/healthz/readiness`, the watchdog webhook registration and the next
+scheduled job executions. Preserve unpublished edits when checking workflows.
+If a migration makes the database incompatible with the old version, use
+the pre-upgrade dump and original key when reverting.

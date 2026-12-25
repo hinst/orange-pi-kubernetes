@@ -8,9 +8,6 @@ set -o pipefail  # Fail a pipeline if any command in it fails.
 
 export LC_ALL=C  # Sort fixed-width UTC timestamps oldest first.
 # Only allow literal filename components in the glob and rotation pattern.
-case "$BACKUP_PREFIX" in
-    ''|[!a-zA-Z0-9]*|*[!a-zA-Z0-9_-]*) echo "Invalid BACKUP_PREFIX" >&2; exit 1 ;;
-esac
 case "$BACKUP_EXTENSION" in
     *[!a-zA-Z0-9.]*|*..*) echo "Invalid BACKUP_EXTENSION" >&2; exit 1 ;;
     .[a-zA-Z0-9]*) ;;
@@ -21,7 +18,7 @@ case "$BACKUPS_TO_KEEP" in
 esac
 timestampPattern='[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}'
 extensionPattern=$(printf '%s\n' "$BACKUP_EXTENSION" | sed 's/[.]/[.]/g')
-dumpPattern="^${BACKUP_PREFIX}${timestampPattern}${extensionPattern}$"
+dumpPattern="^${timestampPattern}${extensionPattern}$"
 
 configure_smb() {
     # Configure rclone's "nas" remote without reading a saved config.
@@ -79,7 +76,7 @@ sync_local_dumps() {
 
     # Cache one listing for all remote_has_dump checks.
     inventory=$(list_remote_dumps)
-    for file in "$BACKUP_PREFIX"????-??-??_??-??-??"$BACKUP_EXTENSION"; do
+    for file in ????-??-??_??-??-??"$BACKUP_EXTENSION"; do
         if ! is_local_dump "$file"; then
             continue
         fi
@@ -96,7 +93,7 @@ sync_local_dumps() {
 
     # An empty directory could mean the backup volume is unavailable.
     if [ "$verifiedCount" -eq 0 ]; then
-        echo "No local backups found for $BACKUP_PREFIX" >&2
+        echo "No local $BACKUP_EXTENSION backups found in /backups" >&2
         exit 1
     fi
 }

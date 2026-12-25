@@ -28,7 +28,7 @@ Secrets (passwords, tokens) are read by Helm from local files, which are exclude
 
 The [shared chart](shared/Chart.yaml) packages [backup-postgres.sh](shared/backup-postgres.sh) and [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and n8n and in `hinst-website` for the two website backup jobs.
 
-Solidtime, n8n and hinst-website use the PostgreSQL script to verify each custom-format dump and keep the latest four locally. Each database CronJob passes the same `BACKUP_PREFIX` to both scripts so Samba replicates the matching dumps. Each job sets its own NAS directory and remote retention.
+Solidtime, n8n and hinst-website use the PostgreSQL script to verify each custom-format dump and keep the latest four locally. All four jobs use UTC filenames of the form `YYYY-MM-DD_HH-MM-SS.dump` for databases or `YYYY-MM-DD_HH-MM-SS.bundle` for Git history. Each job sets its own NAS directory and remote retention.
 
 All four backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
 
@@ -42,11 +42,11 @@ helm lint shared hinst-website-storage solidtime
 
 ## Website database backups
 
-Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL custom-format dump named `backup_YYYY-MM-DD_HH-MM-SS.dump` and keeps the latest four dumps in `/home/orangepi/App/hinst-website-backups`.
+Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL custom-format dump named `YYYY-MM-DD_HH-MM-SS.dump` and keeps the latest four dumps in `/home/orangepi/App/hinst-website-backups`.
 
 The Samba step copies missing dumps to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local dumps with the remote bytes before pruning the NAS folder to the newest 10 matching dumps. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again. Both local and NAS rotation leave legacy `.tar.gz` archives untouched.
 
-To test a restore, create an empty test database and run `pg_restore --exit-on-error --dbname=TEST_DATABASE backup_YYYY-MM-DD_HH-MM-SS.dump` with the actual database and file names. The old SQL backups included cleanup commands. For custom dumps, add `--clean --if-exists` only when you intend to drop and replace existing objects.
+To test a restore, create an empty test database and run `pg_restore --exit-on-error --dbname=TEST_DATABASE YYYY-MM-DD_HH-MM-SS.dump` with the actual database and file names. The old SQL backups included cleanup commands. For custom dumps, add `--clean --if-exists` only when you intend to drop and replace existing objects.
 
 ## Website Git history backups
 
@@ -54,7 +54,7 @@ Every Sunday at 01:00 (cluster time), `hinst-website-history-backup` exports the
 
 The next init container creates and verifies a standalone Git bundle with `git bundle create --all`. It includes all branches, tags and reachable history. Uncommitted files, repository configuration and hooks are excluded.
 
-The final container uses rclone to upload and verify the bundle. It retains the newest 10 timestamped `history_*.bundle` files in `orange-pi-backups/hinst-website-history`, including any older bundles matching that pattern. Existing `.tar.gz` archives are left untouched. If replication fails, rerun the job to create a fresh bundle.
+The final container uses rclone to upload and verify the bundle. It retains the newest 10 timestamped `YYYY-MM-DD_HH-MM-SS.bundle` files in `orange-pi-backups/hinst-website-history`, including any older bundles matching that pattern. Existing `.tar.gz` archives are left untouched. If replication fails, rerun the job to create a fresh bundle.
 
 To restore, copy a bundle from the NAS to a local file named `history.bundle` and run the following in a fresh directory.
 

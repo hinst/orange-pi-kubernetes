@@ -112,7 +112,7 @@ spec:
               command: ["/bin/sh", "-ec"]
               args:
                 - |
-                  bundle="/backups/history_$(date -u +%Y-%m-%d_%H-%M-%S).bundle"
+                  bundle="/backups/$(date -u +%Y-%m-%d_%H-%M-%S).bundle"
                   git -C /history bundle create "$bundle" --all
                   git -C /history bundle verify "$bundle"
               volumeMounts:
@@ -148,8 +148,6 @@ spec:
                   mountPath: /backups
                   readOnly: true
               env:
-                - name: BACKUP_PREFIX
-                  value: "history_"
                 - name: BACKUP_EXTENSION
                   value: ".bundle"
                 - name: BACKUPS_TO_KEEP

@@ -1,4 +1,3 @@
-{{- $backupPrefix := "n8n-" -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -51,8 +50,6 @@ spec:
                 - name: backups
                   mountPath: /backups
               env:
-                - name: BACKUP_PREFIX
-                  value: {{ $backupPrefix | quote }}
                 - name: PGHOST
                   value: "postgre-sql"
                 - name: PGPORT
@@ -94,8 +91,6 @@ spec:
                   mountPath: /backups
                   readOnly: true
               env:
-                - name: BACKUP_PREFIX
-                  value: {{ $backupPrefix | quote }}
                 - name: BACKUP_EXTENSION
                   value: ".dump"
                 - name: BACKUPS_TO_KEEP

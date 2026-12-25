@@ -45,6 +45,8 @@ releases:
   chart: n8n
   namespace: default
   installed: true
+  needs:
+    - default/postgre-sql
 - name: postgre-sql
   chart: postgre-sql
   namespace: default

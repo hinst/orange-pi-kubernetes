@@ -3,8 +3,24 @@
 Workflow automation for the homelab: the auto-recovery watchdog (Uptime Kuma alerts + optional auto-restart).
 
 n8n runs at http://192.168.178.29:30004/ (LAN-only NodePort, n8n owner login).
-SQLite on a hostPath PV, single replica, `Recreate` strategy. Production webhooks
+One replica uses the `Recreate` strategy. Production webhooks
 (`/webhook/...`) are served by n8n directly on the same port.
+
+## Storage and recovery
+
+The shared `postgre-sql` service hosts the `n8n` database, owned by the
+`n8n` login. Its connection pool is limited to two connections. Workflows,
+encrypted credentials, executions and binary data live in PostgreSQL.
+The pod uses an ephemeral `emptyDir` for `/home/node/.n8n`. Local logs
+and files installed there disappear when Kubernetes replaces the pod.
+The watchdog is unavailable while PostgreSQL is down.
+
+Before deploying, provision the database and login and supply the matching
+`postgresPassword.txt` and original `encryptionKey.txt` in this chart directory.
+Keep secure copies of both files separately from database backups.
+Restore the original key before running setup on a new machine.
+Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
+directory at `/home/orangepi/App/n8n` only contains pre-migration state.
 
 ## Homelab auto-recovery watchdog
 

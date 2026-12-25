@@ -12,9 +12,31 @@ One replica uses the `Recreate` strategy. Production webhooks
 |---|---|---|---|---|
 | 2026-12-25 18:24 | 2.50.20 | 7m 46s | 506 MiB | 611,377,152 bytes |
 | 2026-12-25 18:38 | 3.7.6 | 4m 06s | 459 MiB | 607,277,056 bytes |
+| 2026-12-25 18:52 | 3.7.6 internal | 18m | 451 MiB | 548,024,320 bytes |
+| 2026-12-25 18:56 | 3.7.6 external | 2m 16s | 470 MiB (393 server + 77 runners) | 685,355,008 bytes |
+| 2026-12-25 18:57 | 3.7.6 external | 2m 56s | 387 MiB (338 server + 49 runners) | 544,575,488 bytes |
 
-These snapshots cover the n8n pod only. Its memory limit is 1 GiB.
+These snapshots cover the n8n pod only. The server limit is 1 GiB.
 Cgroup usage includes inactive file cache. PostgreSQL runs in a separate pod.
+The external samples sum both containers during JavaScript activity and
+after the JavaScript runner exited on idle timeout, respectively. Pod ages
+and workloads differ, so the difference does not measure steady-state overhead.
+
+## External task runners
+
+The `runners` sidecar connects to the n8n broker at `127.0.0.1:5679`
+inside the pod. No additional Service is needed. It has a separate 384 MiB
+limit, a read-only root filesystem and a writable temporary directory.
+The launcher starts language runtimes on demand. Check both container logs
+and a successful workflow execution through a Code node after upgrades.
+
+Generate `runner.password.txt` once from the repository root before deployment.
+The file is ignored by Git. Both containers use this shared token from the
+n8n Secret. Replacing the token and applying the chart restarts both together.
+
+```sh
+node -e "require('fs').writeFileSync('n8n/runner.password.txt',require('crypto').randomBytes(32).toString('hex'),{flag:'wx',mode:0o600})"
+```
 
 ## Storage and recovery
 
@@ -153,7 +175,8 @@ upgrade, review the migration report on the old version, run a
 [manual backup](../shared/README.md#manual-database-backups), test the restore
 and confirm the original encryption key is available.
 
-Update the image in `values.yaml` and the appVersion in `Chart.yaml`. Allow
+Verify the matching `n8nio/runners:<tag>` supports ARM64 too.
+Update `appVersion` in `Chart.yaml` to change both images together. Allow
 extra time for image downloads and database migrations on the Pi.
 
 ```sh

@@ -1,5 +1,11 @@
-# Pinned version (linux/arm64); upgrade steps in README.md.
-image: n8nio/n8n:3.7.6
+# Both containers use Chart.yaml's appVersion.
+runnerResources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 1
+    memory: 384Mi
 
 # Watchdog auto-recovery: rollout-restart failing Deployments via the
 # least-privilege ServiceAccount n8n-restart.

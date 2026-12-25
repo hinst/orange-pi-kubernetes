@@ -28,7 +28,7 @@ Secrets (passwords, tokens) are read by Helm from local files, which are exclude
 
 The [shared chart](shared/Chart.yaml) packages [backup-postgres.sh](shared/backup-postgres.sh) and [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and n8n and in `hinst-website` for the two website backup jobs.
 
-Solidtime and n8n use the PostgreSQL script to verify each dump and keep the latest four locally. Each CronJob passes the same `BACKUP_PREFIX` to both scripts so Samba replicates the matching dumps. Each job sets its own NAS directory and remote retention.
+Solidtime, n8n and hinst-website use the PostgreSQL script to verify each custom-format dump and keep the latest four locally. Each database CronJob passes the same `BACKUP_PREFIX` to both scripts so Samba replicates the matching dumps. Each job sets its own NAS directory and remote retention.
 
 All four backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
 
@@ -42,9 +42,11 @@ helm lint shared hinst-website-storage solidtime
 
 ## Website database backups
 
-Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL dump and keeps the latest four archives in `/home/orangepi/App/hinst-website-backups`. Each archive contains `dump.sql`.
+Every Sunday at midnight (cluster time), `hinst-website-backup` creates a PostgreSQL custom-format dump named `backup_YYYY-MM-DD_HH-MM-SS.dump` and keeps the latest four dumps in `/home/orangepi/App/hinst-website-backups`.
 
-The Samba step copies missing archives to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local archives with the remote bytes before pruning the NAS folder to the newest 10 matching archives. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again.
+The Samba step copies missing dumps to `//192.168.178.1/fritz.nas/VendorC-ProductCode-01/orange-pi-backups/hinst-website`. It compares all current local dumps with the remote bytes before pruning the NAS folder to the newest 10 matching dumps. A failed transfer marks the Job failed and leaves local copies available. The next run checks them again. Both local and NAS rotation leave legacy `.tar.gz` archives untouched.
+
+To test a restore, create an empty test database and run `pg_restore --exit-on-error --dbname=TEST_DATABASE backup_YYYY-MM-DD_HH-MM-SS.dump` with the actual database and file names. The old SQL backups included cleanup commands. For custom dumps, add `--clean --if-exists` only when you intend to drop and replace existing objects.
 
 ## Website Git history backups
 

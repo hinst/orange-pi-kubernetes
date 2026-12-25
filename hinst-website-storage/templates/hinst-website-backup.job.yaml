@@ -1,3 +1,4 @@
+{{- $backupPrefix := "backup_" -}}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -16,9 +17,6 @@ spec:
           volumes:
             - name: script
               configMap:
-                name: hinst-website-backup-script
-            - name: samba-script
-              configMap:
                 name: backup-samba
             - name: backup
               persistentVolumeClaim:
@@ -32,14 +30,25 @@ spec:
                 runAsUser: 1000
                 runAsGroup: 1000
               command: ["/bin/bash"]
-              args: ["/script/backup.sh"]
+              args: ["/script/backup-postgres.sh"]
               volumeMounts:
                 - name: script
                   mountPath: /script
                   readOnly: true
                 - name: backup
-                  mountPath: /data/hinst-website-backups
+                  mountPath: /backups
                   readOnly: false
+              env:
+                - name: BACKUP_PREFIX
+                  value: {{ $backupPrefix | quote }}
+                - name: PGHOST
+                  value: "postgre-sql.default.svc"
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  value: "hinst_website"
+                - name: PGDATABASE
+                  value: "hinst-website"
               envFrom:
                 - secretRef:
                     name: hinst-website-backup-secret
@@ -62,7 +71,7 @@ spec:
                 capabilities:
                   drop: ["ALL"]
               volumeMounts:
-                - name: samba-script
+                - name: script
                   mountPath: /script
                   readOnly: true
                 - name: backup
@@ -70,9 +79,9 @@ spec:
                   readOnly: true
               env:
                 - name: BACKUP_PREFIX
-                  value: "backup_"
+                  value: {{ $backupPrefix | quote }}
                 - name: BACKUP_EXTENSION
-                  value: ".tar.gz"
+                  value: ".dump"
                 - name: BACKUPS_TO_KEEP
                   value: "10"
                 - name: RCLONE_CONFIG_NAS_HOST

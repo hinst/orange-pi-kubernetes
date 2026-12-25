@@ -26,6 +26,14 @@ Git ignores `.password.txt` and `.key-file.txt` files throughout the repository.
 
 Put the Adminer plugin password in `adminer/login.password.txt`. Helm supplies it through the `adminer-login` Secret. Rebuild the Adminer image when migrating from the hardcoded password.
 
+## Credential backups
+
+On Windows, run `node backup-keys.mjs` from the repository root after changing credentials.
+The script saves an unencrypted ZIP in `B:\Storage\Keys\Orange-Pi` with the original relative paths
+of all `*.password.txt` and `*.key-file.txt` files outside Git metadata and dependency directories.
+It verifies the contents before pruning its own timestamped archives to the latest eight.
+Restrict access to the backup folder. Anyone who can read the ZIP can read the credentials.
+
 ## Shared backup scripts
 
 The [shared chart](shared/Chart.yaml) packages [backup-postgres.sh](shared/backup-postgres.sh) and [backup-samba.sh](shared/backup-samba.sh) in the `backup-samba` ConfigMap. Helmfile installs it in `default` for Solidtime and n8n and in `hinst-website` for the two website backup jobs.

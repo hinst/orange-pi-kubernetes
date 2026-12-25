@@ -22,6 +22,8 @@ Build a personal job monitor in the existing Orange Pi n8n deployment. Send a Te
 
 The source is `C:\Dev\Career\PROMPTS\job-search-target.md`. Keep the runtime independent of that repository.
 
+Use the local, Git-ignored `n8n/setup/job-search-profile.json` for personalization. Setup should validate it and supply its preferences, candidate evidence and evaluation instructions to the worker. If missing, stop job-alert setup with a clear message and leave the watchdog alone. Keep the profile out of tracked exports. Refresh it manually from the search target, English résumé and experience notes when preferences or skills change.
+
 - Prefer remote full-stack roles open to applicants in Germany, English, Java, Go or TypeScript.
 - Secondary interests include DevOps, frontend, Python, C#, German-speaking teams and local work in Thuringia.
 - Flag niche roles with a concrete reason. Applicant counts are unknown.

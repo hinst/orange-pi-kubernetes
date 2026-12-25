@@ -22,7 +22,9 @@ All services are packaged as Helm charts and deployed together with [Helmfile](h
 Details for individual services live in their chart directories (e.g. [n8n](n8n/README.md), [postgre-sql](postgre-sql/README.md)).
 
 Custom images are built for ARM64 and pushed to a local Docker registry (`192.168.178.29:5000`).
-Secrets (passwords, tokens) are read by Helm from local files, which are excluded from Git.
+Store local credentials in files ending in `.password.txt`. Git ignores this suffix throughout the repository. Keep the original contents and encoding, including JSON and PEM keys. On an existing checkout, rename the files before running setup scripts so they reuse the existing keys.
+
+Put the Adminer plugin password in `adminer/login.password.txt`. Helm supplies it through the `adminer-login` Secret. Rebuild the Adminer image when migrating from the hardcoded password.
 
 ## Shared backup scripts
 
@@ -30,7 +32,7 @@ The [shared chart](shared/Chart.yaml) packages [backup-postgres.sh](shared/backu
 
 Solidtime, n8n and hinst-website use the PostgreSQL script to verify each custom-format dump and keep the latest four locally. All four jobs use UTC filenames of the form `YYYY-MM-DD_HH-MM-SS.dump` for databases or `YYYY-MM-DD_HH-MM-SS.bundle` for Git history. Each job sets its own NAS directory and remote retention.
 
-All four backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.txt` and `shared/smbPassword.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
+All four backups require Samba replication. Put the NAS username and password in the Git-ignored files `shared/smbUsername.password.txt` and `shared/smb.password.txt`. The shared chart creates a separate `backup-samba` Secret in each namespace. Helm fails to render the chart if either file is missing or empty.
 
 Run `helmfile apply` to deploy the charts in dependency order. When selecting a single application, use `--include-needs` to include its ConfigMap and Secret. To update the script or rotate credentials in both namespaces after the initial deployment, run `helmfile -l name=backup-samba apply --suppress-secrets`.
 

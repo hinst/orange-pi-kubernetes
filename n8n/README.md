@@ -16,7 +16,7 @@ and files installed there disappear when Kubernetes replaces the pod.
 The watchdog is unavailable while PostgreSQL is down.
 
 Before deploying, provision the database and login and supply the matching
-`postgresPassword.txt` and original `encryptionKey.txt` in this chart directory.
+`postgres.password.txt` and original `encryptionKey.password.txt` in this chart directory.
 Keep secure copies of both files separately from database backups.
 Restore the original key before running setup on a new machine.
 Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
@@ -70,8 +70,8 @@ failing Deployment via the Kubernetes API (least-privilege ServiceAccount `n8n-r
 only `patch deployments` in `default` + `hinst-website`, only mapped monitor names).
 Auto-restart is gated by `autoRestartEnabled` in `values.yaml`.
 
-Local secret files (gitignored): `encryptionKey.txt`, `telegramBotChatId.txt`,
-`setup/ownerPassword.txt`, `setup/telegramBotToken.txt`.
+Local configuration and credentials (gitignored): `postgres.password.txt`, `encryptionKey.password.txt`, `telegramBotChatId.txt`,
+`setup/owner.password.txt`, `setup/telegramBotToken.password.txt`.
 
 ## Setup
 

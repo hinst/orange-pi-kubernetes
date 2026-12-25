@@ -28,6 +28,12 @@ spec:
       - name: adminer
         image: localhost:5000/hinst/adminer:latest
         imagePullPolicy: Always
+        env:
+          - name: ADMINER_LOGIN_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: adminer-login
+                key: password
         securityContext:
           allowPrivilegeEscalation: false
           runAsNonRoot: true

@@ -16,5 +16,5 @@ metadata:
   namespace: {{ .Release.Namespace }}
 type: Opaque
 data:
-  username: {{ required "Provide shared/smbUsername.txt" (.Files.Get "smbUsername.txt" | trim) | b64enc | quote }}
-  password: {{ required "Provide shared/smbPassword.txt" (.Files.Get "smbPassword.txt" | trimAll "\r\n") | b64enc | quote }}
+  username: {{ required "Provide shared/smbUsername.password.txt" (.Files.Get "smbUsername.password.txt" | trim) | b64enc | quote }}
+  password: {{ required "Provide shared/smb.password.txt" (.Files.Get "smb.password.txt" | trimAll "\r\n") | b64enc | quote }}

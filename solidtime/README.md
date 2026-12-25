@@ -89,8 +89,8 @@ An SMB failure leaves the local dump intact. Kubernetes retries the failed
 container in the same Pod. If retries are exhausted, the Job fails.
 The NAS stores unencrypted PostgreSQL dumps.
 
-SMB replication is required. Put the username in `shared/smbUsername.txt` and the
-password in `shared/smbPassword.txt` (Git-ignored, UTF-8 without BOM,
+SMB replication is required. Put the username in `shared/smbUsername.password.txt` and the
+password in `shared/smb.password.txt` (Git-ignored, UTF-8 without BOM,
 one value per file). The account needs
 read, write, rename and delete access in the destination directory.
 Deploy Solidtime with the shared `backup-samba` ConfigMap and Secret in `default`

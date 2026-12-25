@@ -1,6 +1,11 @@
+//@ts-check
 // Self-contained functions shared by n8n Code nodes and fixture tests.
+/**
+ * @param {{cards:string[], links?:string[]}} input
+ * @param {{pages:string[], checkpoint:string[] | null, lease?:string, head?:string[], cutoff?:string | null}} scan
+ */
 export function parsePage(input, scan) {
-	const clean = text => (text ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g,' ')
+	const clean = (/** @type {string | undefined} */ text) => (text ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g,' ')
 		.replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#(?:39|x27);/gi,"'").trim();
 	const cards = input.cards.map(html => {
 		const url = html.match(/data-link="([^"?#]+)/)?.[1];
@@ -9,7 +14,7 @@ export function parsePage(input, scan) {
 		const company = clean(html.match(/<a [^>]*itemprop="hiringOrganization"[^>]*>([\s\S]*?)<\/a>/)?.[1]);
 		const location = clean(html.match(/<span class="text-gray-600">([^<]+)/)?.[1]) || 'unknown';
 		const tags = [...new Set([...html.matchAll(/data-key="([^"]+)"/g)].map(m=>clean(m[1])))];
-		if (!/^https:\/\/www\.arbeitnow\.com\/jobs\/companies\/[\w%-]+\/[\w%-]+$/.test(url) ||
+		if (!url || !published || !/^https:\/\/www\.arbeitnow\.com\/jobs\/companies\/[\w%-]+\/[\w%-]+$/.test(url) ||
 			!title || !company || !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(published))
 			throw Error('Invalid listing card');
 		const featured = /title="Featured Job"/i.test(html);
@@ -25,14 +30,20 @@ export function parsePage(input, scan) {
 	const next = (input.links ?? []).find(h=>new RegExp('[?&]page='+(page+1)+'(&|$)').test(h));
 	if (next && !/^https:\/\/www\.arbeitnow\.com\/?\?(?:sort_by=newest&date_posted=all&)?page=\d+$/.test(next))
 		throw Error('Unexpected next link');
-	const done = !scan.checkpoint || regular.some(c=>scan.checkpoint.includes(c.url)) || !next;
+	const done = !scan.checkpoint || regular.some(c=>scan.checkpoint?.includes(c.url)) || !next;
 	return {lease:scan.lease,checkpoint:scan.checkpoint,cutoff:scan.cutoff ?? regular.map(c=>c.published).sort().at(-1),
 		head:scan.head ?? regular.slice(0,6).map(c=>c.url), pages:[...scan.pages,signature],
 		url:done ? null : next, cards};
 }
 
+/**
+ * @param {{card:object}} job
+ * @param {string} description
+ * @param {{evaluationPrompt:string[], preferences:object, candidate:object}} profile
+ */
 export function buildRequest(job, description, profile) {
 	if (typeof description !== 'string' || description.trim().length<80) throw Error('Missing description');
+	/** @type {Record<string, {type:string, minimum?:number, maximum?:number}>} */
 	const fields = {score:{type:'integer',minimum:0,maximum:100}};
 	for (const key of ['reason','remote','language','skills','blockers']) fields[key]={type:'string'};
 	const text = description.replace(/\s+/g,' ');
@@ -45,23 +56,32 @@ export function buildRequest(job, description, profile) {
 			{role:'user',content:JSON.stringify({listing:job.card,description:body})}]};
 }
 
+/**
+ * @param {{claim:string}} job
+ * @param {{message?:{content:string}, done?:boolean, done_reason?:string, total_duration?:number, prompt_eval_count?:number}} response
+ */
 export function evaluate(job, response) {
 	try {
+		if (!response.message) throw Error('Missing evaluation');
 		const e = JSON.parse(response.message.content);
 		if (!response.done || response.done_reason==='length' || !Number.isInteger(e.score) || e.score<0 || e.score>100 ||
 			!['reason','remote','language','skills','blockers'].every(k=>typeof e[k]==='string' && e[k].trim()))
 			throw Error('Invalid evaluation');
 		return {claim:job.claim, evaluation:{...e,action:e.score>=50?'Notify':'Archive',
-			seconds:Math.round(response.total_duration/1e9),tokens:response.prompt_eval_count}};
+			seconds:Math.round(Number(response.total_duration)/1e9),tokens:response.prompt_eval_count}};
 	} catch {
 		return {claim:job.claim,issue:'Missing detail, unavailable model or invalid response'};
 	}
 }
 
+/**
+ * @param {{warning:string} | {warning?:null, card:{title:string, company:string, location?:string, published?:string, url?:string},
+ *   evaluation:{score:number, remote?:string, language?:string, skills?:string, reason?:string, blockers?:string}}} row
+ */
 export function message(row) {
-	if (row.warning) return 'Job alerts need attention. '+row.warning;
+	if (row.warning != null) return 'Job alerts need attention. '+row.warning;
 	const c=row.card, e=row.evaluation;
-	const escape = s=>String(s).slice(0,400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+	const escape = (/** @type {unknown} */ s)=>String(s).slice(0,400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 	return ['<b>'+e.score+'% · '+escape(c.title)+'</b>',escape(c.company)+' · '+escape(c.location),
 		escape(e.remote)+' · '+escape(e.language),escape(e.skills),escape(e.reason),
 		'Blockers: '+escape(e.blockers),'Published: '+escape(c.published)+' (Arbeitnow)',c.url].join('\n');

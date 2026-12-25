@@ -1,3 +1,4 @@
+//@ts-check
 export const start = `
 UPDATE job_alerts.scan SET lease=gen_random_uuid(), until_at=now()+interval '10 minutes',
   failures=CASE WHEN lease IS NULL THEN failures ELSE failures+1 END

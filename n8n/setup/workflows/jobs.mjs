@@ -1,27 +1,52 @@
+//@ts-check
 import {createHash} from 'node:crypto';
 import * as sql from './jobs-queries.mjs';
 import {parsePage,buildRequest,evaluate,message} from './jobs-code.mjs';
 
 export const columns = ['url','title','company','location','published','score','action','reason','remote','language','skills','blockers'];
+/**
+ * @typedef {{id:string, name:string}} Credential
+ * @typedef {{credentials?:Record<string, Credential>, onError?:string}} NodeOptions
+ * @typedef {NodeOptions & {name:string, type:string, typeVersion:number, id?:string, position?:number[],
+ *   parameters:Record<string, unknown> & {jsCode?:string, rule?:{interval:{field:string, secondsInterval?:number, minutesInterval?:number}[]}}}} WorkflowNode
+ */
+
+/** @param {{pg:string, bot:string, chat:string, table:string, profile:object, stage?:boolean}} options */
 export function workflows({pg,bot,chat,table,profile,stage=false}) {
 	const db={postgres:{id:pg,name:'Job queue (PostgreSQL)'}};
+	/**
+	 * @param {string} name
+	 * @param {string} type
+	 * @param {number} typeVersion
+	 * @param {WorkflowNode['parameters']} parameters
+	 * @param {NodeOptions} [extra]
+	 * @returns {WorkflowNode}
+	 */
 	const node=(name,type,typeVersion,parameters,extra={})=>({
 		name,type:'n8n-nodes-base.'+type,typeVersion,parameters,...extra});
+	/** @param {string} name @param {string} query */
 	const query=(name,query,parameter=false)=>node(name,'postgres',2.6,{
 		operation:'executeQuery',query,options:parameter?{queryReplacement:'={{ [JSON.stringify($json)] }}'}:{}
 	},{credentials:db});
+	/** @param {string} name @param {string} jsCode */
 	const code=(name,jsCode)=>node(name,'code',2,{jsCode});
+	/** @param {number} minutes */
 	const trigger=minutes=>node('Schedule','scheduleTrigger',1.2,{rule:{interval:[
 		stage && minutes===1?{field:'seconds',secondsInterval:15}:{field:'minutes',minutesInterval:minutes}
 	]}});
+	/** @param {string} name @param {string} url */
 	const get=(name,url)=>node(name,'httpRequest',4.2,{url,options:{timeout:30000,
 		redirect:{redirect:{followRedirects:false}},
 		response:{response:{fullResponse:true,neverError:true,responseFormat:'text'}}}},{onError:'continueRegularOutput'});
+	/** @param {string} name @param {object[]} values */
 	const html=(name,values)=>node(name,'html',1.2,{operation:'extractHtmlContent',sourceData:'json',dataPropertyName:'data',
 		extractionValues:{values},options:{trimValues:true,cleanUpText:false}},{onError:'continueRegularOutput'});
+	/** @param {string} name @param {string} leftValue */
 	const branch=(name,leftValue)=>node(name,'if',2.2,{conditions:{options:{version:2,typeValidation:'strict'},
 		conditions:[{id:'condition',leftValue,operator:{type:'boolean',operation:'true',singleValue:true}}],combinator:'and'},options:{}});
+	/** @param {string} name @param {WorkflowNode[]} nodes @param {Record<string,string[]>} [edges] */
 	function flow(name,nodes,edges={}) {
+		/** @type {Record<string, {main:{node:string, type:string, index:number}[][]}>} */
 		const connections={};
 		nodes.forEach((n,i)=>{
 			n.position=[220*i,0];

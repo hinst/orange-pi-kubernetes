@@ -1,18 +1,27 @@
+//@ts-check
 import {execFileSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
 import {existsSync,writeFileSync} from 'node:fs';
 import {columns,workflows} from './workflows/jobs.mjs';
 
+/** @param {string} user @param {string} input */
 function database(user,input) {
 	try {
 		return execFileSync('kubectl',['-n','default','exec','-i','deploy/postgre-sql','--',
 			'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U',user,'-d','n8n'],
 			{input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
 	} catch(e) {
-		throw Error('Job database setup failed: '+String(e.stderr).replace(/[a-f0-9]{64}/gi,'[redacted]').slice(0,250));
+		const stderr=e instanceof Error && 'stderr' in e ? e.stderr : 'No database error output';
+		throw Error('Job database setup failed: '+String(stderr).replace(/[a-f0-9]{64}/gi,'[redacted]').slice(0,250));
 	}
 }
 
+/**
+ * @param {object} helpers
+ * @param {(method:string, route:string, body?:unknown)=>Promise<any>} helpers.api
+ * @param {(name:string, type:string, data:object)=>Promise<string>} helpers.credential
+ * @param {(file:string)=>string} helpers.read
+ */
 export async function setupJobs({api,credential,read}) {
 	const stage=process.argv.includes('--stage');
 	const profile=JSON.parse(read('job-search-profile.key-file.json'));
@@ -22,6 +31,7 @@ export async function setupJobs({api,credential,read}) {
 	const chat=read('../telegramBotJobsChatId.key-file.txt');
 	const token=read('telegramBotJobsToken.password.txt');
 	if (!/^-?\d+$/.test(chat) || !/^\d+:[\w-]+$/.test(token)) throw Error('Invalid jobs bot configuration');
+	/** @type {{id:string, name:string, active:boolean}[]} */
 	const existing=await api('GET','workflows');
 	if (stage && existing.some(w=>w.name==='Jobs · Telegram' && w.active))
 		throw Error('Staging requires inactive job delivery');
@@ -29,9 +39,12 @@ export async function setupJobs({api,credential,read}) {
 	if(!/^[a-zA-Z0-9_-]+$/.test(project)) throw Error('Expected one personal project');
 	const path='projects/'+project+'/data-tables';
 	const list=await api('GET',path);
-	let table=(list.data ?? list).find(t=>t.name==='Job matches');
+	/** @type {{id:string, name:string}[]} */
+	const tables=list.data ?? list;
+	let table=tables.find(t=>t.name==='Job matches');
 	if(!table) table=await api('POST',path,{name:'Job matches',
 		columns:columns.map(name=>({name,type:name==='score'?'number':'string'}))});
+	if (!table?.id) throw Error('Missing review table ID');
 	console.log('Review table',table.id);
 	const file='jobsPostgres.password.txt';
 	const secret=new URL(file,import.meta.url);

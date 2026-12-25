@@ -1,5 +1,3 @@
-# backup.sh, commit-history.sh and postgres.password.txt are read by
-# templates via .Files.Get and must NOT be ignored
-.gitignore
+# Templates read commit-history.sh and postgres.password.txt via .Files.Get.
 GitWeb.md
 .helmignore

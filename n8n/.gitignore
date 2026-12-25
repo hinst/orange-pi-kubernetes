@@ -1,9 +1,1 @@
-/encryptionKey.txt
 /telegramBotChatId.txt
-/setup/ownerPassword.txt
-/setup/telegramBotToken.txt
-/setup/node_modules
-/setup/package-lock.json
-
-/postgresPassword.txt
-/migration-backup/

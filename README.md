@@ -31,7 +31,8 @@ Put the Adminer plugin password in `adminer/login.password.txt`. Helm supplies i
 On Windows, run `node backup-keys.mjs` from the repository root after changing credentials.
 The script saves an unencrypted ZIP in `B:\Storage\Keys\Orange-Pi` with the original relative paths
 of all `*.password.txt` and `*.key-file.txt` files outside Git metadata and dependency directories.
-It verifies the contents before pruning its own timestamped archives to the latest eight.
+After verification, it keeps the eight newest ZIPs named like `2026-12-25T16-14-49.123Z.zip`.
+Reserve this filename format for credential backups in that folder.
 Restrict access to the backup folder. Anyone who can read the ZIP can read the credentials.
 
 ## Shared backup scripts

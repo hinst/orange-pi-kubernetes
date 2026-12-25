@@ -6,9 +6,12 @@ import path from 'node:path';
 const root = import.meta.dirname;
 const destination = 'B:\\Storage\\Keys\\Orange-Pi';
 const keep = 8;
-const archivePattern = /^orange-pi-credentials-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z\.zip$/;
+const archivePattern = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z\.zip$/;
 
-/** @param {string} directory */
+/**
+ * @param {string} directory
+ * @returns {string[]}
+ */
 function collectCredentials(directory) {
 	const files = [];
 	for (const entry of readdirSync(path.join(root, directory), { withFileTypes: true })) {
@@ -28,7 +31,7 @@ if (!files.length) throw new Error('No credentials found. Existing backups left 
 
 mkdirSync(destination, { recursive: true });
 const timestamp = new Date().toISOString().replaceAll(':', '-');
-const archive = path.join(destination, 'orange-pi-credentials-' + timestamp + '.zip');
+const archive = path.join(destination, timestamp + '.zip');
 const pending = archive + '.' + process.pid + '.partial';
 const tar = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
 

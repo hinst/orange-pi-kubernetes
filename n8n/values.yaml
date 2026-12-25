@@ -5,8 +5,8 @@ image: n8nio/n8n:2.50.9
 # least-privilege ServiceAccount n8n-restart.
 autoRestartEnabled: "true"
 
-# Telegram alerts: chat id from telegramBotChatId.key-file.txt (rendered into the n8n
-# Secret); bot token from setup/telegramBotToken.password.txt via setup/setup.mjs into n8n Credentials.
+# Telegram alerts: chat id from telegramBotUptimeChatId.key-file.txt (rendered into the n8n
+# Secret); bot token from setup/telegramBotUptimeToken.password.txt via setup/setup.mjs into n8n Credentials.
 
 resources:
   requests:

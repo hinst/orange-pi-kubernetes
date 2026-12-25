@@ -55,14 +55,14 @@ Auto-restart is gated by `autoRestartEnabled` in `values.yaml`.
 ## Setup
 
 Before deploying, configure [NAS credentials](../shared/README.md#setup)
-and put the Telegram chat ID in `telegramBotChatId.key-file.txt` in this chart
+and put the Telegram chat ID in `telegramBotUptimeChatId.key-file.txt` in this chart
 directory. On an existing checkout, rename the original chat ID file without
 changing its contents or encoding.
 
 On a fresh installation, create the owner account in the n8n editor using
 `admin@homelab.local`. Save its password in `setup/owner.password.txt`.
 For the first workflow import, put the bot token in
-`setup/telegramBotToken.password.txt` or reuse an existing Telegram credential.
+`setup/telegramBotUptimeToken.password.txt` or reuse an existing Telegram credential.
 
 Once n8n is ready, run from the repository root with Node.js 22+ and
 `kubectl` pointed at the intended cluster. No npm install is needed.

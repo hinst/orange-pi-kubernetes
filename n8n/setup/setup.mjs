@@ -7,7 +7,7 @@ import { createInterface } from 'node:readline';
 const read = (/** @type {string} */ file) => readFileSync(new URL(file, import.meta.url), 'utf8').trim();
 const workflow = JSON.parse(read('workflows/auto-recovery-watchdog.json'));
 const password = read('owner.password.txt');
-const tokenFile = 'telegramBotToken.password.txt';
+const tokenFile = 'telegramBotUptimeToken.password.txt';
 const telegram = existsSync(new URL(tokenFile, import.meta.url)) ? read(tokenFile) : '';
 const namespace = '--namespace=default';
 

@@ -50,8 +50,7 @@ The watchdog is unavailable while PostgreSQL is down.
 Before deploying, provision the database and login and supply the matching
 `postgres.password.txt` and original `encryptionKey.password.txt` in this chart directory.
 Keep secure copies of both files separately from database backups.
-Use PostgreSQL backups for recovery after cutover. The disconnected SQLite
-directory at `/home/orangepi/App/n8n` only contains pre-migration state.
+Use PostgreSQL backups for recovery after cutover.
 
 ## PostgreSQL backups
 

@@ -146,7 +146,9 @@ pod access to create the limited login and install `setup/jobs.sql`.
   key prevents repeats. Obvious unrelated roles skip evaluation.
 - **Evaluation** claims one job at a time and calls Ollama on 192.168.178.26:11434.
   Keep that host awake with `inkling-2-mini` available. Evaluation disables reasoning
-  and requests an 8,192-token context. Jobs wait through outages.
+  and requests an 8,192-token context. The Ollama request can wait up to 30 minutes,
+  including time queued behind another model. The worker holds a 32-minute lease
+  to allow time for fetching the vacancy and saving the result. Failed jobs retry.
 - **Review table** copies scored rows into the Data Table by URL.
 - **Telegram** checks the outbox every minute. A missing confirmation goes to
   manual review to avoid sending duplicates. Persistent problems trigger a

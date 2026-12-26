@@ -92,7 +92,7 @@ export function workflows({pg,bot,chat,table,profile,stage=false}) {
 			} catch {return [{json:{claim:job.claim,issue:'Missing vacancy description',delay}}]}`),
 		branch('Have description','={{ !$json.issue }}'),
 		node('Local Ollama','httpRequest',4.2,{method:'POST',url:'http://192.168.178.26:11434/api/chat',
-			sendBody:true,specifyBody:'json',jsonBody:'={{ $json }}',options:{timeout:300000,redirect:{redirect:{followRedirects:false}}}},
+			sendBody:true,specifyBody:'json',jsonBody:'={{ $json }}',options:{timeout:sql.ollamaTimeoutMinutes*60000,redirect:{redirect:{followRedirects:false}}}},
 			{onError:'continueRegularOutput'}),
 		code('Validate score',`${evaluate}
 			return [{json:evaluate($('Claim job').first().json,$json)}];`),

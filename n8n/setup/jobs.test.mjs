@@ -56,6 +56,13 @@ test('long descriptions keep the beginning and end, with no tool access',()=>{
 	assert.ok(description.endsWith('German B2'));
 	assert.ok(description.length<11100);
 });
+test('evaluation allows 30 minutes for Ollama and two extra minutes for the worker',()=>{
+	const nodes=workflows(workflowOptions).flatMap(flow=>flow.nodes);
+	const request=nodes.find(n=>n.name==='Local Ollama');
+	assert.partialDeepStrictEqual(request?.parameters,{options:{timeout:1800000}});
+	const claim=nodes.find(n=>n.name==='Claim job');
+	assert.match(String(claim?.parameters.query),/worker_until=now\(\)\+interval '32 minutes'/);
+});
 test('production discovery runs every five minutes and all connections exist',()=>{
 	const flows=workflows(workflowOptions);
 	assert.equal(flows[0].nodes[0].parameters.rule?.interval[0].minutesInterval,5);

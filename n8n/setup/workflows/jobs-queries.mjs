@@ -28,9 +28,11 @@ UPDATE job_alerts.scan SET failures=failures+1,lease=NULL,until_at=NULL,
  next_poll=now()+make_interval(secs=>greatest(least(3600,150*power(2,least(5,failures))),($1::jsonb->>'delay')::int))
 WHERE lease=($1::jsonb->>'lease')::uuid`;
 
+export const ollamaTimeoutMinutes = 30;
+// Leave time for the vacancy fetch and saving the result before another worker can claim it.
 export const claim = `
 WITH worker AS (
- UPDATE job_alerts.scan SET worker=gen_random_uuid(),worker_until=now()+interval '7 minutes'
+ UPDATE job_alerts.scan SET worker=gen_random_uuid(),worker_until=now()+interval '${ollamaTimeoutMinutes + 2} minutes'
  WHERE (worker_until IS NULL OR worker_until<now()) AND EXISTS
  (SELECT 1 FROM job_alerts.vacancy WHERE state IN ('queued','running') AND due<=now())
  RETURNING worker,worker_until)

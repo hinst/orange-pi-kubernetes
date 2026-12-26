@@ -1,5 +1,5 @@
 # Pinned version; to update, bump the tag and run `node deploy.mjs`.
-image: solidtime/solidtime:0.24.0
+image: solidtime/solidtime:0.25.0
 
 # URL the app is reached at (LAN NodePort, like uptime-kuma).
 # Must match nodePort below and how you open it in the browser, otherwise

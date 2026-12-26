@@ -3,7 +3,7 @@
 # and matches the 1-CPU limit; the default would be 2 x GOMAXPROCS = 2 workers).
 #
 # Copy of /etc/supervisor/conf.d/supervisord.frankenphp.conf from
-# solidtime/solidtime:0.24.0. Re-check when bumping the image version.
+# solidtime/solidtime:0.25.0. Re-check when bumping the image version.
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -67,8 +67,33 @@ test('production discovery runs every five minutes and all connections exist',()
 		}
 	}
 });
+test('Telegram alerts put each labeled field on its own line',()=>{
+	const url='https://www.arbeitnow.com/jobs/companies/example/lead-engineer';
+	const text=message({
+		card:{title:'Lead Engineer',company:'A & B',location:'Berlin',published:'2026-12-26 04:31:37',url},
+		evaluation:{score:72,remote:'No',language:'English required',skills:'Java,\n React',
+			reason:'Strong backend fit',blockers:'Five days in the office'},
+	});
+	assert.equal(text,[
+		'<b>Match</b>: 72%',
+		'<b>Title</b>: Lead Engineer',
+		'<b>Company</b>: A &amp; B',
+		'<b>Remote</b>: No',
+		'<b>Location</b>: Berlin',
+		'<b>Language</b>: English required',
+		'',
+		'<b>Skills</b>: Java, React',
+		'<b>Reason</b>: Strong backend fit',
+		'<b>Blockers</b>: Five days in the office',
+		'',
+		'<b>Published</b>: 2026-12-26 04:31:37',
+		'<b>Listing</b>: <a href="'+url+'">View on Arbeitnow</a>',
+	].join('\n'));
+});
 test('plain listing content is escaped and only delivery has a Telegram credential',()=>{
 	const text=message({card:{title:'<x>',company:'A&B'},evaluation:{score:50}});
+	assert.match(text,/<b>Location<\/b>: Unknown/);
+	assert.doesNotMatch(text,/undefined|null/);
 	assert.match(text,/&lt;x&gt;/);
 	assert.match(text,/A&amp;B/);
 	const flows=workflows(workflowOptions);

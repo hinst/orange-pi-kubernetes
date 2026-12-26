@@ -81,8 +81,24 @@ export function evaluate(job, response) {
 export function message(row) {
 	if (row.warning != null) return 'Job alerts need attention. '+row.warning;
 	const c=row.card, e=row.evaluation;
-	const escape = (/** @type {unknown} */ s)=>String(s).slice(0,400).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-	return ['<b>'+e.score+'% · '+escape(c.title)+'</b>',escape(c.company)+' · '+escape(c.location),
-		escape(e.remote)+' · '+escape(e.language),escape(e.skills),escape(e.reason),
-		'Blockers: '+escape(e.blockers),'Published: '+escape(c.published)+' (Arbeitnow)',c.url].join('\n');
+	const escape = (/** @type {string} */ s)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+	const field = (/** @type {string} */ label, /** @type {string | undefined} */ value)=>{
+		const text = value?.replace(/\s+/g,' ').trim().slice(0,400) || 'Unknown';
+		return '<b>'+label+'</b>: '+escape(text);
+	};
+	return [
+		field('Match',e.score+'%'),
+		field('Title',c.title),
+		field('Company',c.company),
+		field('Remote',e.remote),
+		field('Location',c.location),
+		field('Language',e.language),
+		'',
+		field('Skills',e.skills),
+		field('Reason',e.reason),
+		field('Blockers',e.blockers),
+		'',
+		field('Published',c.published),
+		'<b>Listing</b>: '+(c.url ? '<a href="'+escape(c.url)+'">View on Arbeitnow</a>' : 'Unknown'),
+	].join('\n');
 }

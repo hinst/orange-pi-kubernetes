@@ -160,6 +160,8 @@ spec:
                 secretKeyRef:
                   name: n8n
                   key: N8N_RUNNERS_AUTH_TOKEN
+            - name: N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT
+              value: "3600"
             - name: N8N_RUNNERS_TASK_TIMEOUT
               value: "300"
             - name: NODE_OPTIONS

@@ -9,9 +9,5 @@ if (isMainThread) {
 	let first = true;
 	setInterval(() => {
 		collect();
-		if (first) {
-			first = false;
-			console.info('First scheduled GC completed');
-		}
 	}, 60_000).unref();
 }

@@ -1,2 +1,3 @@
 # traefik.password.txt is read by templates via .Files.Get and must NOT be ignored
 .helmignore
+compress-lightweight/*_test.go

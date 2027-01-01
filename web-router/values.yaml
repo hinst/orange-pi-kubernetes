@@ -1,0 +1,10 @@
+compression:
+  usePlugin: true
+  level: 1
+  minResponseBodyBytes: 1024
+  excludedContentTypes:
+    - image/jpeg
+    - image/png
+    - image/webp
+    - image/gif
+    - video/*

@@ -4,10 +4,15 @@ metadata:
   name: compress
   namespace: hinst-website
 spec:
+  {{- if .Values.compression.usePlugin }}
+  plugin:
+    compress-lightweight:
+      level: {{ .Values.compression.level }}
+      minResponseBodyBytes: {{ .Values.compression.minResponseBodyBytes }}
+      excludedContentTypes: {{ .Values.compression.excludedContentTypes | toJson }}
+  {{- else }}
   compress:
-    excludedContentTypes:
-      - image/jpeg
-      - image/png
-      - image/webp
-      - image/gif
-      - video/*
+    encodings: [gzip]
+    minResponseBodyBytes: {{ .Values.compression.minResponseBodyBytes }}
+    excludedContentTypes: {{ .Values.compression.excludedContentTypes | toJson }}
+  {{- end }}

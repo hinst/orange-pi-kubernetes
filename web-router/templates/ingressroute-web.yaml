@@ -9,7 +9,7 @@ spec:
   routes:
     # ---- public routes ----
     # Bypass rate limit for hinst-website when accessed from local network
-    - match: Host(`192.168.178.29`) && PathPrefix(`/hinst-website`)
+    - match: ClientIP(`192.168.178.0/24`) && PathPrefix(`/hinst-website`)
       kind: Rule
       middlewares:
         - name: compress
@@ -17,7 +17,7 @@ spec:
         - name: hinst-website
           namespace: hinst-website
           port: 8080
-    # Rate-limited fallback for hinst-website (all other hosts)
+    # Rate-limited fallback for hinst-website (all other clients)
     - match: PathPrefix(`/hinst-website`)
       kind: Rule
       middlewares:

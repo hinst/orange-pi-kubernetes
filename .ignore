@@ -1,0 +1,4 @@
+!*.password.txt
+!*.key-file.txt
+!*.key-file.json
+node_modules/

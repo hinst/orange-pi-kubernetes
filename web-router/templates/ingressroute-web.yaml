@@ -64,7 +64,7 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host(`192.168.178.29`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+    - match: ClientIP(`192.168.178.0/24`) && Host(`192.168.178.29`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
       kind: Rule
       middlewares:
         - name: traefik-auth

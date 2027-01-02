@@ -5,6 +5,10 @@ metadata:
   namespace: hinst-website
 spec:
   compress:
+    encodings:
+      - zstd
+      - br
+      - gzip
     # Traefik matches exact MIME types, so list each format explicitly.
     excludedContentTypes:
       # Images

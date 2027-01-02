@@ -1,6 +1,0 @@
-displayName: Lightweight gzip compression
-type: middleware
-import: local/compress-lightweight
-summary: Compress eligible HTTP responses with a configurable gzip level.
-testData:
-  level: 1

@@ -6,15 +6,6 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
-    additionalArguments:
-      - "--experimental.localplugins.compress-lightweight.modulename=local/compress-lightweight"
-    volumes:
-      - name: compress-lightweight
-        type: configMap
-        mountPath: /plugins-local/src/local/compress-lightweight
-    deployment:
-      podAnnotations:
-        checksum/compress-lightweight: {{ include (print $.Template.BasePath "/compress-lightweight.yaml") . | sha256sum | quote }}
     service:
       spec:
         externalTrafficPolicy: Local

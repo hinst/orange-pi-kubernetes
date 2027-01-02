@@ -5,9 +5,34 @@ metadata:
   namespace: hinst-website
 spec:
   compress:
+    # Traefik matches exact MIME types, so list each format explicitly.
     excludedContentTypes:
+      # Images
       - image/jpeg
       - image/png
       - image/webp
       - image/gif
-      - video/*
+      - image/avif
+
+      # Video
+      - video/mp4
+      - video/webm
+      - video/ogg
+      - video/quicktime
+
+      # Audio
+      - audio/mpeg
+      - audio/ogg
+      - audio/mp4
+      - audio/webm
+      - audio/flac
+
+      # Fonts
+      - font/woff
+      - font/woff2
+
+      # Archives
+      - application/zip
+      - application/gzip
+      - application/x-7z-compressed
+      - application/x-rar-compressed
